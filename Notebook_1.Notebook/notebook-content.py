@@ -610,3 +610,15 @@ print("Slicers & table fixed: SUCCEEDED")
 # META   "language": "python",
 # META   "language_group": "synapse_pyspark"
 # META }
+
+# CELL ********************
+
+import urllib.request
+print(urllib.request.urlopen("https://raw.githubusercontent.com/kamilsoszka/04_Predictive-Maintenance-ML-DEV/main/README.md").read().decode("utf-8"))
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
