@@ -3,9 +3,9 @@
   "name": "4c5a856d6b3dc306d669",
   "position": {
     "x": 12.0,
-    "y": 90.0,
+    "y": 86.0,
     "z": 6000,
-    "height": 66.0,
+    "height": 70.0,
     "width": 190.0,
     "tabOrder": 1
   },
@@ -20,13 +20,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "gold_machine_features_daily"
+                      "Entity": "gold_dim_machine"
                     }
                   },
                   "Property": "machine_type"
                 }
               },
-              "queryRef": "gold_machine_features_daily.machine_type",
+              "queryRef": "gold_dim_machine.machine_type",
               "nativeQueryRef": "Machine Type",
               "active": true,
               "displayName": "Machine Type"
@@ -52,6 +52,19 @@
       "general": [
         {
           "properties": {}
+        }
+      ],
+      "header": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -213,7 +226,7 @@
           "Column": {
             "Expression": {
               "SourceRef": {
-                "Entity": "gold_machine_features_daily"
+                "Entity": "gold_dim_machine"
               }
             },
             "Property": "machine_type"

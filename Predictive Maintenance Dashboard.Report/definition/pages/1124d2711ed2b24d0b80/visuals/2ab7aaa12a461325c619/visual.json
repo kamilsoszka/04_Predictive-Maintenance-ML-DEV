@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "gold_failure_predictions"
+                      "Entity": "gold_maintenance_risk_current"
                     }
                   },
-                  "Property": "Average Failure Probability"
+                  "Property": "Avg Failure Probability Current"
                 }
               },
-              "queryRef": "gold_failure_predictions.Average Failure Probability",
-              "nativeQueryRef": "Average Failure Probability",
+              "queryRef": "gold_maintenance_risk_current.Avg Failure Probability Current",
+              "nativeQueryRef": "Avg Failure Probability Current",
               "format": "0.00 %;-0.00 %;0.00 %"
             }
           ]
@@ -40,10 +40,10 @@
               "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "gold_failure_predictions"
+                    "Entity": "gold_maintenance_risk_current"
                   }
                 },
-                "Property": "Average Failure Probability"
+                "Property": "Avg Failure Probability Current"
               }
             },
             "direction": "Descending"
@@ -340,10 +340,10 @@
           "Measure": {
             "Expression": {
               "SourceRef": {
-                "Entity": "gold_failure_predictions"
+                "Entity": "gold_maintenance_risk_current"
               }
             },
-            "Property": "Average Failure Probability"
+            "Property": "Avg Failure Probability Current"
           }
         },
         "type": "Advanced"

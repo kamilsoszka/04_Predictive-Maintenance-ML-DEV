@@ -41,6 +41,30 @@ table gold_maintenance_risk_current
 
 		changedProperty = Name
 
+	measure 'Active Alerts Current' = SUM(gold_maintenance_risk_current[model_alert])
+		formatString: 0
+		lineageTag: a1e6cce4-f09b-4113-9109-675b55d4c930
+
+	measure 'Critical Risk Machines Current' = CALCULATE(DISTINCTCOUNT(gold_maintenance_risk_current[machine_id]), gold_maintenance_risk_current[risk_level] = "CRITICAL")
+		formatString: 0
+		lineageTag: 451acf9b-5551-48a2-8d09-415d3ead615d
+
+	measure 'Avg Failure Probability Current' = AVERAGE(gold_maintenance_risk_current[failure_probability])
+		formatString: 0.0%
+		lineageTag: 88a9d2ed-3a29-477b-bbb2-13e6c64fe5fb
+
+	measure 'Total Maintenance Cost 30d' = SUM(gold_maintenance_risk_current[maintenance_cost_30d])
+		formatString: #,0.00
+		lineageTag: 31b8e609-3b92-485d-8531-d0ae77ce88d1
+
+	measure 'Avg Maintenance Cost 30d' = AVERAGE(gold_maintenance_risk_current[maintenance_cost_30d])
+		formatString: #,0.00
+		lineageTag: 9190daef-3aca-48da-a9ab-289a0d119efa
+
+	measure 'Machine Risk Rank' = IF(NOT ISBLANK(MAX(gold_maintenance_risk_current[failure_probability])), RANKX(ALLSELECTED(gold_dim_machine[machine_id]), CALCULATE(MAX(gold_maintenance_risk_current[failure_probability])), , DESC, DENSE))
+		formatString: 0
+		lineageTag: 6dd14c30-5471-4f66-bbfb-1607fb5974ea
+
 	column machine_id
 		dataType: string
 		lineageTag: 07c6d3f6-400b-41db-9c47-af32c479dee7

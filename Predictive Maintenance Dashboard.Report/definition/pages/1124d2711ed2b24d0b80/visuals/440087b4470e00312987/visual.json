@@ -5,7 +5,7 @@
     "x": 12.0,
     "y": 12.0,
     "z": 5000,
-    "height": 66.0,
+    "height": 70.0,
     "width": 190.0,
     "tabOrder": 0
   },
@@ -20,13 +20,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "gold_machine_features_daily"
+                      "Entity": "gold_dim_machine"
                     }
                   },
                   "Property": "location"
                 }
               },
-              "queryRef": "gold_machine_features_daily.location",
+              "queryRef": "gold_dim_machine.location",
               "nativeQueryRef": "Location",
               "active": true,
               "displayName": "Location"
@@ -52,6 +52,19 @@
       "general": [
         {
           "properties": {}
+        }
+      ],
+      "header": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -213,7 +226,7 @@
           "Column": {
             "Expression": {
               "SourceRef": {
-                "Entity": "gold_machine_features_daily"
+                "Entity": "gold_dim_machine"
               }
             },
             "Property": "location"

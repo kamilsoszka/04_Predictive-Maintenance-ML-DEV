@@ -1,9 +1,32 @@
-relationship c27233f1-6d21-529d-195f-c2789281805e
-	crossFilteringBehavior: bothDirections
-	fromColumn: gold_machine_features_daily.machine_id
-	toColumn: gold_failure_predictions.machine_id
+relationship 1f5d4bd8-49cd-4656-8061-6bdfd36549e0
+	fromColumn: gold_maintenance_risk_current.machine_id
+	toColumn: gold_dim_machine.machine_id
 
-relationship af4c6b44-6200-3754-1eb9-157ff923a2be
+relationship 547d5bce-f722-46cf-a34b-b94a3387ed63
+	fromColumn: gold_failure_predictions_history.machine_id
+	toColumn: gold_dim_machine.machine_id
+
+relationship 281a8ce8-bb1b-4026-82e5-a5229349a578
 	fromColumn: gold_machine_features_daily.machine_id
-	toColumn: gold_maintenance_risk_current.machine_id
+	toColumn: gold_dim_machine.machine_id
+
+relationship 6bb2ef20-1d54-4e9a-88e6-1279ffbfd0f0
+	fromColumn: gold_failure_predictions.machine_id
+	toColumn: gold_dim_machine.machine_id
+
+relationship 9d54f0d9-8c82-4115-88c1-3aab7c195fac
+	fromColumn: gold_maintenance_risk_current.feature_date
+	toColumn: gold_dim_date.date_key
+
+relationship 366fccb8-0ec6-45cb-8931-90424314d783
+	fromColumn: gold_failure_predictions_history.feature_date
+	toColumn: gold_dim_date.date_key
+
+relationship 3b530db9-4b14-4386-adec-6a1506ff00b3
+	fromColumn: gold_machine_features_daily.feature_date
+	toColumn: gold_dim_date.date_key
+
+relationship ad6b9d86-216e-45d6-97ea-bb7c48a63a2d
+	fromColumn: gold_failure_predictions.feature_date
+	toColumn: gold_dim_date.date_key
 

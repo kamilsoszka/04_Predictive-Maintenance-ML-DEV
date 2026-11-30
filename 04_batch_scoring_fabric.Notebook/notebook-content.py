@@ -43,6 +43,7 @@ DEPLOYMENT_STATUS = "champion"
 FEATURE_TABLE = "gold_machine_features_daily"
 PREDICTION_HISTORY_TABLE = "gold_failure_predictions_history"
 MAX_FEATURE_AGE_DAYS = 7
+REFERENCE_DATE = "2026-11-06"  # ustaw None na produkcji (użyje current_date())
 
 # METADATA ********************
 
@@ -82,19 +83,32 @@ print(f"Version-bound threshold: {DECISION_THRESHOLD:.6f}")
 
 # CELL ********************
 
+REFERENCE_DATE = "2026-11-06"  # ustaw None na produkcji (użyje current_date())
+BACKTEST_DAYS = 28
+
 feature_df = spark.table(FEATURE_TABLE)
 latest_date = feature_df.agg(F.max("feature_date").alias("latest_date")).first()["latest_date"]
 assert latest_date is not None
-age_days = spark.range(1).select(F.datediff(F.current_date(), F.lit(latest_date)).alias("age_days")).first()["age_days"]
+ref_expr = F.to_date(F.lit(REFERENCE_DATE)) if REFERENCE_DATE else F.current_date()
+age_days = spark.range(1).select(F.datediff(ref_expr, F.lit(latest_date)).alias("age_days")).first()["age_days"]
 assert 0 <= age_days <= MAX_FEATURE_AGE_DAYS, f"Stale feature data: {age_days} days old"
 
-latest_df = feature_df.filter(F.col("feature_date") == F.lit(latest_date))
-assert latest_df.count() == latest_df.select("machine_id").distinct().count(), "Duplicate machine rows on latest feature date"
+window_start_date = (
+    spark.range(1)
+    .select(F.date_sub(F.lit(latest_date), BACKTEST_DAYS - 1).alias("start_date"))
+    .first()["start_date"]
+)
+scored_window_df = feature_df.filter(F.col("feature_date") >= F.lit(window_start_date))
+assert scored_window_df.count() == scored_window_df.select("machine_id", "feature_date").distinct().count(), "Duplicate machine-day rows"
 feature_columns = list(model_pipeline.feature_names_in_)
-missing = [c for c in feature_columns if c not in latest_df.columns]
+missing = [c for c in feature_columns if c not in scored_window_df.columns]
 assert not missing, f"Missing features: {missing}"
 
-source_pdf = latest_df.select("machine_id", "feature_date", *feature_columns).orderBy("machine_id").toPandas()
+source_pdf = (
+    scored_window_df.select("machine_id", "feature_date", *feature_columns)
+    .orderBy("feature_date", "machine_id")
+    .toPandas()
+)
 probabilities = model_pipeline.predict_proba(source_pdf[feature_columns])[:, 1]
 alerts = (probabilities >= DECISION_THRESHOLD).astype(int)
 scored_at = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -137,7 +151,6 @@ display(predictions_df.orderBy(F.desc("failure_probability")).limit(10))
 
 # CELL ********************
 
-# Idempotent history key: machine, feature date, model version, threshold.
 if not spark.catalog.tableExists(PREDICTION_HISTORY_TABLE):
     predictions_df.write.format("delta").mode("overwrite").saveAsTable(PREDICTION_HISTORY_TABLE)
 else:
@@ -153,16 +166,17 @@ else:
      .whenMatchedUpdateAll().whenNotMatchedInsertAll().execute())
 
 saved = spark.table(PREDICTION_HISTORY_TABLE)
-current = saved.filter(
-    (F.col("feature_date") == F.lit(latest_date)) &
+scored_window_saved = saved.filter(
+    (F.col("feature_date") >= F.lit(window_start_date)) &
     (F.col("model_name") == REGISTERED_MODEL_NAME) &
     (F.col("model_version") == MODEL_VERSION) &
     (F.col("decision_threshold") == DECISION_THRESHOLD)
 )
-assert current.count() == predictions_df.count()
+assert scored_window_saved.count() == predictions_df.count()
+latest_saved = scored_window_saved.filter(F.col("feature_date") == F.lit(latest_date))
 print(f"History table: {PREDICTION_HISTORY_TABLE}")
-print(f"Current scored machines: {current.count()}")
-print(f"Current model alerts: {current.agg(F.sum('model_alert')).first()[0]}")
+print(f"Backtest ({window_start_date}..{latest_date}) rows: {scored_window_saved.count()}, alerts: {scored_window_saved.agg(F.sum('model_alert')).first()[0]}")
+print(f"Latest day ({latest_date}) machines: {latest_saved.count()}, alerts: {latest_saved.agg(F.sum('model_alert')).first()[0]}")
 
 # METADATA ********************
 

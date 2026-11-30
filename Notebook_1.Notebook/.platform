@@ -1,12 +1,11 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
   "metadata": {
-    "type": "MLExperiment",
-    "displayName": "03_model_training",
-    "description": ""
+    "type": "Notebook",
+    "displayName": "Notebook_1"
   },
   "config": {
     "version": "2.0",
-    "logicalId": "dc1ded19-5230-abad-4385-5672215e91a1"
+    "logicalId": "62029b28-5967-afe0-46b3-21a4263ca50c"
   }
 }

@@ -1,0 +1,128 @@
+table gold_failure_predictions_history
+	lineageTag: cafbb78e-b5ab-4ee5-87a3-512a5997a395
+	sourceLineageTag: [dbo].[gold_failure_predictions_history]
+
+	measure 'History Scored Records 28d' = COUNTROWS(gold_failure_predictions_history)
+		formatString: #,0
+		lineageTag: 74fb6ca2-eb52-4fe2-ac51-69a3213cfa9d
+
+	measure 'History Alerts 28d' = SUM(gold_failure_predictions_history[model_alert])
+		formatString: #,0
+		lineageTag: 46d5adc8-d26a-4c92-981a-468b078056e9
+
+	measure 'History Alert Rate 28d' = DIVIDE([History Alerts 28d], [History Scored Records 28d], 0)
+		formatString: 0.0%
+		lineageTag: 5aa9060d-6a6d-4f3b-8ea7-28173dab5fd4
+
+	measure 'History High Risk Predictions 28d' = CALCULATE(COUNTROWS(gold_failure_predictions_history), gold_failure_predictions_history[risk_level] IN {"HIGH", "CRITICAL"})
+		formatString: #,0
+		lineageTag: 9ce9041c-23b4-4dea-b226-8640b25f3693
+
+	measure 'History Avg Failure Probability 28d' = AVERAGE(gold_failure_predictions_history[failure_probability])
+		formatString: 0.0%
+		lineageTag: a817280f-3368-4efd-8071-d5a1040964e9
+
+	measure 'History Machines With Alerts 28d' = CALCULATE(DISTINCTCOUNT(gold_failure_predictions_history[machine_id]), gold_failure_predictions_history[model_alert] = 1)
+		formatString: #,0
+		lineageTag: 790d6f9b-70cf-469c-9959-b135d4daba94
+
+	column machine_id
+		dataType: string
+		lineageTag: 494aead8-5fde-49cc-ac4f-5995a798311e
+		sourceLineageTag: machine_id
+		summarizeBy: none
+		sourceColumn: machine_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column feature_date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 822258fb-0158-45c5-9e6c-bbf0aab248ef
+		sourceLineageTag: feature_date
+		summarizeBy: none
+		sourceColumn: feature_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column failure_probability
+		dataType: double
+		lineageTag: 919ae63a-a0e1-4236-a5bf-2d59feb60413
+		sourceLineageTag: failure_probability
+		summarizeBy: none
+		sourceColumn: failure_probability
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_alert
+		dataType: int64
+		formatString: 0
+		lineageTag: 1ee806e4-ace6-4b9a-bc3c-c1023ff1690f
+		sourceLineageTag: model_alert
+		summarizeBy: none
+		sourceColumn: model_alert
+
+		annotation SummarizationSetBy = Automatic
+
+	column risk_level
+		dataType: string
+		lineageTag: edaa9591-87af-4e7d-b931-1cdb149b6f53
+		sourceLineageTag: risk_level
+		summarizeBy: none
+		sourceColumn: risk_level
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_name
+		dataType: string
+		lineageTag: 0b5f7845-c0ee-4af7-96f9-f3b156a05c58
+		sourceLineageTag: model_name
+		summarizeBy: none
+		sourceColumn: model_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_version
+		dataType: string
+		lineageTag: 231e0b04-7e09-43af-b1a8-1179866b4c46
+		sourceLineageTag: model_version
+		summarizeBy: none
+		sourceColumn: model_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column deployment_status
+		dataType: string
+		lineageTag: 7d7c4142-ea80-4b25-84b9-6b896dfbcb3a
+		sourceLineageTag: deployment_status
+		summarizeBy: none
+		sourceColumn: deployment_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column decision_threshold
+		dataType: double
+		lineageTag: a945ccb0-e77c-4d7b-9782-2a6ce69daea2
+		sourceLineageTag: decision_threshold
+		summarizeBy: none
+		sourceColumn: decision_threshold
+
+		annotation SummarizationSetBy = Automatic
+
+	column prediction_timestamp_utc
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 3bf802bd-4a1e-456c-918a-878dbfd56c37
+		sourceLineageTag: prediction_timestamp_utc
+		summarizeBy: none
+		sourceColumn: prediction_timestamp_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	partition gold_failure_predictions_history = entity
+		mode: directLake
+		source
+			entityName: gold_failure_predictions_history
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_predictive_maintenance'
+

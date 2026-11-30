@@ -1,0 +1,58 @@
+table gold_dim_machine
+	lineageTag: f18b1595-61fe-4299-91d3-05b6d4a82b8e
+	sourceLineageTag: [dbo].[gold_dim_machine]
+
+	column machine_id
+		dataType: string
+		isKey
+		lineageTag: 5ec2c921-b3fb-4572-bb21-db266fb29c08
+		sourceLineageTag: machine_id
+		summarizeBy: none
+		sourceColumn: machine_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column machine_type
+		dataType: string
+		lineageTag: ea249d04-1ee3-4da5-b8a8-9aa5b5e104ff
+		sourceLineageTag: machine_type
+		summarizeBy: none
+		sourceColumn: machine_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column manufacturer
+		dataType: string
+		lineageTag: d931c107-a771-402b-8a6f-74081ea413f0
+		sourceLineageTag: manufacturer
+		summarizeBy: none
+		sourceColumn: manufacturer
+
+		annotation SummarizationSetBy = Automatic
+
+	column location
+		dataType: string
+		lineageTag: c3d2eb80-eaaf-4fc6-9b8e-8a60fe1c60b2
+		sourceLineageTag: location
+		summarizeBy: none
+		sourceColumn: location
+
+		annotation SummarizationSetBy = Automatic
+
+	column installation_date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: ae1d9db8-7605-4229-930e-bc380b576b23
+		sourceLineageTag: installation_date
+		summarizeBy: none
+		sourceColumn: installation_date
+
+		annotation SummarizationSetBy = Automatic
+
+	partition gold_dim_machine = entity
+		mode: directLake
+		source
+			entityName: gold_dim_machine
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_predictive_maintenance'
+
