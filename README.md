@@ -1,100 +1,181 @@
 # Microsoft Fabric Predictive Maintenance Platform
 
-An end-to-end predictive-maintenance platform built with Microsoft Fabric, combining deterministic synthetic telemetry, a Bronze-Silver-Gold Lakehouse architecture, leakage-aware PySpark feature engineering, MLflow model governance, LightGBM batch scoring, Direct Lake, DAX, Power BI, and PBIR report automation through the Microsoft Fabric REST API.
+An end-to-end predictive maintenance platform built with **Microsoft Fabric Lakehouse**, **PySpark**, **Delta Lake**, **LightGBM**, **MLflow**, **Direct Lake Semantic Model**, **Power BI**, **Programmatic PBIR (`PredictiveMaintenanceReport_Designer`)**, **DAX**, and **native GitHub integration**.
 
-![Predictive Maintenance Analytics dashboard](docs/images/predictive-maintenance-dashboard.png)
+The platform forecasts 7-day machine failure risk from 15-minute industrial telemetry using deterministic Medallion processing, leakage-aware daily feature engineering, chronological model evaluation, version-bound decision thresholds, idempotent batch scoring, and automated PBIR deployment via the Microsoft Fabric REST API.
+
+![Predictive Maintenance Analytics Dashboard](docs/images/predictive-maintenance-dashboard.png)
 
 > [!NOTE]
-> This project uses synthetic demonstration data. Failure-linked degradation profiles are intentionally injected into telemetry to create a controlled machine-learning scenario. Model results do not represent validated performance on production industrial equipment.
+> This project uses deterministic synthetic telemetry with controlled failure-degradation profiles to demonstrate end-to-end ML and BI engineering in Microsoft Fabric. Model metrics reflect controlled benchmark behavior rather than production industrial equipment.
+
+---
 
 ## Business objective
 
-The platform estimates whether each machine is at risk of failure within the next seven days and supports maintenance teams with:
+Estimate 7-day machine failure probability and support maintenance teams with:
 
-- fleet-health monitoring
-- probability-based machine ranking
-- separate operational risk categories and binary model alerts
-- preventive inspection prioritization
-- comparisons by location and machine type
-- telemetry and maintenance context for investigation
+- fleet-wide health monitoring (`100` machines, 180 days of 15-minute telemetry)
+- probability-based risk ranking and inspection prioritization
+- clear separation between continuous probability, operational risk bands, and strict binary model alerts
+- location and machine-type comparisons with maintenance history context
 
-## What makes this project notable
+---
 
-This implementation covers the complete analytics and machine-learning lifecycle rather than only model training:
-
-1. deterministic synthetic-data generation
-2. validated Medallion processing
-3. leakage-aware feature engineering
-4. chronological model evaluation
-5. registered-model version governance
-6. version-bound threshold management
-7. idempotent prediction history
-8. Direct Lake semantic modeling
-9. Power BI operational reporting
-10. PBIR report-definition automation
-11. validation-driven deployment through Fabric REST APIs
-12. native Fabric Git integration with GitHub
-
-## Architecture
+## Architecture overview
 
 ```mermaid
 flowchart LR
-    A[Deterministic synthetic data] --> B[Bronze Delta tables]
-    B --> C[Validated Silver tables]
-    C --> D[Gold daily features]
-    D --> E[Chronological train validation test split]
-    E --> F[LightGBM training]
-    F --> G[MLflow experiment and registered model]
-    G --> H[Approved champion model version]
-    H --> I[Version-bound batch scoring]
-    I --> J[Prediction history]
-    J --> K[Current risk snapshot]
-    K --> L[Direct Lake semantic model]
-    L --> M[Power BI dashboard]
-    M --> N[PBIR inspection and REST API deployment]
+    A[Deterministic Telemetry<br/>1.728M Bronze Rows] --> B[Silver Validation<br/>Range, Uniqueness & Orphan Checks]
+    B --> C[Gold Daily Features<br/>17,900 Machine-Days]
+    C --> D[Chronological Split<br/>70% Train / 15% Val / 15% Test]
+    D --> E[LightGBM + scikit-learn<br/>MLflow Tracking & Registry]
+    E --> F[Champion Version<br/>deployment_status = champion<br/>threshold = 0.7203]
+    F --> G[Idempotent Batch Scoring<br/>Delta MERGE History]
+    G --> H[Current Risk Snapshot<br/>gold_maintenance_risk_current]
+    H --> I[Direct Lake Semantic Model<br/>DAX Measures]
+    I --> J[Power BI Dashboard<br/>PBIR + REST API Automation]
 ```
 
-## Technology stack
+---
 
-| Area | Technology |
-|---|---|
-| Unified analytics platform | Microsoft Fabric |
-| Storage | OneLake and Fabric Lakehouse |
-| Processing | PySpark and Spark SQL |
-| Table format | Delta Lake |
-| Data architecture | Bronze, Silver, and Gold Medallion layers |
-| Machine learning | LightGBM and scikit-learn pipelines |
-| Experiment tracking | MLflow |
-| Model management | Fabric ML Model with version tags |
-| Semantic model | Direct Lake |
-| Business logic | DAX |
-| Reporting | Power BI |
-| Report engineering | PBIR JSON, Fabric REST API, Python notebook |
-| Version control | Native Fabric Git integration with GitHub |
+## Fabric workspace items
 
-## Fabric items
-
-| Item | Type | Purpose |
+| Fabric item | Type | Purpose |
 |---|---|---|
-| `00_generate_demo_data_fabric` | Notebook | Generates deterministic synthetic Bronze data. |
-| `01_silver_transformation_fabric` | Notebook | Standardizes and validates Bronze data. |
-| `02_feature_engineering_fabric` | Notebook | Creates leakage-aware daily Gold features. |
-| `03_model_training_fabric` | Notebook | Trains, evaluates, registers, and tags the approved model version. |
-| `03_model_training_fabric` | Experiment | Stores the current MLflow training run. |
-| `04_batch_scoring_fabric` | Notebook | Loads the approved model and writes prediction history. |
-| `05_reporting_layer_fabric` | Notebook | Builds the current reporting snapshot. |
-| `PredictiveMaintenanceReport_Designer` | Notebook | Retrieves, validates, modifies, and deploys the PBIR report definition. |
-| `lh_predictive_maintenance` | Lakehouse | Stores Bronze, Silver, Gold, history, and snapshot tables. |
-| `predictive_maintenance_lightgbm` | ML Model | Stores registered LightGBM model versions. |
-| `Predictive Maintenance Analytics` | Semantic model | Provides the Direct Lake model and DAX measures. |
-| `Predictive Maintenance Dashboard` | Report | Presents operational KPIs, filters, machine details, and risk distribution. |
+| `00_generate_demo_data_fabric` | Notebook | Generates deterministic synthetic Bronze data (fixed reference `2026-11-06 14:00:00 UTC`) |
+| `01_silver_transformation_fabric` | Notebook | Standardizes types, validates sensor ranges, and enforces uniqueness/orphan rules |
+| `02_feature_engineering_fabric` | Notebook | Builds leakage-aware daily Gold features (`gold_machine_features_daily`) |
+| `03_model_training_fabric` | Notebook | Runs chronological split, trains LightGBM, tunes threshold, and tags `champion` |
+| `03_model_training_fabric` | ML Experiment | Tracks training, validation, and test metrics in MLflow |
+| `04_batch_scoring_fabric` | Notebook | Loads `champion` model + version-bound threshold and writes idempotent predictions |
+| `05_reporting_layer_fabric` | Notebook | Builds the current reporting snapshot (`gold_maintenance_risk_current`) |
+| `PredictiveMaintenanceReport_Designer` | Notebook | Inspects, validates, modifies, and deploys PBIR definitions via Fabric REST API |
+| `lh_predictive_maintenance` | Lakehouse | Stores Bronze, Silver, Gold, prediction history, and current snapshot tables |
+| `predictive_maintenance_lightgbm` | ML Model | Stores versioned LightGBM pipelines and deployment tags |
+| `Predictive Maintenance Analytics` | Semantic Model | Direct Lake model over Gold tables with governed DAX measures |
+| `Predictive Maintenance Dashboard` | Report (PBIR) | Operational risk KPIs, slicers, risk distribution, and machine risk table |
 
-Legacy notebooks without the `_fabric` suffix were removed from the current workspace after the hardened pipeline was validated. Earlier versions remain recoverable through Git history and the Fabric Recycle bin.
+---
+
+## Data pipeline & Medallion layers
+
+### 1. Bronze & Silver (`1,728,000` telemetry rows)
+
+- **Deterministic generation:** Fixed reference timestamp (`2026-11-06 14:00:00 UTC`) guarantees reproducible identifiers and date windows.
+- **Silver quality gates:** Enforces schema casting, future-date checks, duplicate rejection on `telemetry_id` and `(machine_id, telemetry_timestamp)`, orphan checks, and physical sensor bounds.
+
+| Layer tables | Rows |
+|---|---:|
+| `bronze_machine_master` / `silver_machine_master` | 100 |
+| `bronze_failure_events` / `silver_failure_events` | 150 |
+| `bronze_maintenance_events` / `silver_maintenance_events` | 300 |
+| `bronze_machine_telemetry` / `silver_machine_telemetry` | 1,728,000 |
+
+### 2. Gold feature engineering (`gold_machine_features_daily`)
+
+Produces one record per machine and complete day (incomplete days are explicitly excluded). Features include daily sensor aggregations, 1-day deltas, 7-day rolling averages, 30-day maintenance count/duration/cost, `days_since_last_maintenance`, machine metadata, and the 7-day forward failure target.
+
+| Metric | Value |
+|---|---:|
+| Machine-day rows | 17,900 |
+| Machines | 100 |
+| Positive target rows | 1,044 (`5.83%`) |
+
+Leakage verification confirms that failure IDs, failure dates, helper degradation signals, and future-event columns are excluded from model inputs.
+
+---
+
+## Model training, threshold policy & evaluation
+
+`03_model_training_fabric` applies a **chronological 70% / 15% / 15% split** across feature dates to prevent temporal leakage across neighboring machine-days.
+
+- **Pipeline:** `ColumnTransformer` (median numeric imputation + `OneHotEncoder(handle_unknown="ignore")`) + `LGBMClassifier(class_weight="balanced")`
+- **Threshold policy:** Maximize validation F1 subject to `precision >= 0.25`
+- **Model governance:** Because MLflow model aliases returned HTTP `404` in the Fabric environment, promotion uses model-version tags (`deployment_status = champion` and `decision_threshold = 0.7203`)
+
+### Chronological evaluation results (`lightgbm_champion`)
+
+| Metric | Validation set | Test set |
+|---|---:|---:|
+| PR AUC | 0.5842 | 0.6075 |
+| ROC AUC | 0.7626 | 0.7633 |
+| Precision | 83.51% | 86.90% |
+| Recall | 52.60% | 54.89% |
+| F1 score | 0.6454 | 0.6728 |
+| Confusion matrix (`TP / FP / TN / FN`) | `81 / 16 / 2,430 / 73` | `73 / 11 / 2,656 / 60` |
+
+- **Train ROC AUC:** `0.9774` (**Train–Validation gap:** `0.2148`)
+- **Selected decision threshold:** `0.7203`
+
+---
+
+## Batch scoring & reporting contract
+
+`04_batch_scoring_fabric` loads the `champion` model version, verifies feature schema and freshness, scores the latest complete feature date for all 100 machines, and merges outputs idempotently into `gold_failure_predictions_history` (keyed by `machine_id`, `feature_date`, `model_version`, `decision_threshold`).
+
+`05_reporting_layer_fabric` joins predictions, machine attributes, telemetry, maintenance context, and recommended actions into `gold_maintenance_risk_current`, strictly separating:
+
+- **`failure_probability`** — continuous 7-day failure probability
+- **`risk_level`** — operational inspection band (`LOW < 20%`, `MEDIUM 20–40%`, `HIGH 40–70%`, `CRITICAL >= 70%`)
+- **`model_alert`** — binary flag governed by the version-bound `decision_threshold` (`0.7203`)
+
+### Current validated snapshot (`gold_maintenance_risk_current`)
+
+| Metric | Result |
+|---|---:|
+| Machines monitored | 100 |
+| Active model alerts (`probability >= 0.7203`) | 0 (`0.00%`) |
+| Average failure probability | 12.50% |
+| `LOW` / `MEDIUM` / `HIGH` / `CRITICAL` | `33 / 57 / 10 / 0` |
+
+> Zero active alerts is an expected outcome under the strict `0.7203` precision-calibrated threshold when the highest current machine probabilities fall within the `HIGH` band (`40%–70%`) rather than `CRITICAL` (`>= 70%`).
+
+---
+
+## Semantic model & DAX measures
+
+`Predictive Maintenance Analytics.SemanticModel` uses Direct Lake over `gold_maintenance_risk_current`, `gold_failure_predictions`, and `gold_machine_features_daily`.
+
+Core DAX measures:
+
+```DAX
+Total Machines Current =
+DISTINCTCOUNT(gold_maintenance_risk_current[machine_id])
+
+Model Alerts =
+SUM(gold_maintenance_risk_current[model_alert])
+
+Model Alert Rate =
+DIVIDE([Model Alerts], [Total Machines Current], 0)
+
+Average Failure Probability =
+AVERAGE(gold_maintenance_risk_current[failure_probability])
+
+High Risk Machines Current =
+CALCULATE(
+    DISTINCTCOUNT(gold_maintenance_risk_current[machine_id]),
+    gold_maintenance_risk_current[risk_level] IN {"HIGH", "CRITICAL"}
+)
+```
+
+---
+
+## Power BI dashboard & PBIR automation
+
+`PredictiveMaintenanceReport_Designer` manages `Predictive Maintenance Dashboard.Report` programmatically through the Microsoft Fabric REST API (`getDefinition` → decode InlineBase64 PBIR JSON → validate visual IDs, fields, filters, and coordinates → `updateDefinition` → poll long-running operation with in-memory rollback support).
+
+Implemented dashboard components:
+- **KPIs:** `Machines Monitored`, `Active Alerts`, `High-Risk Machines`, `Alert Rate`, `Average Failure Risk`
+- **Dropdown slicers:** `Location`, `Machine Type`
+- **Visuals:** `Machine Risk Details` table and `Machines by Risk Level` horizontal bar chart
+
+---
 
 ## Repository structure
 
 ```text
-fabric-predictive-maintenance/
+04_Predictive-Maintenance-ML-DEV/
 ├── 00_generate_demo_data_fabric.Notebook/
 ├── 01_silver_transformation_fabric.Notebook/
 ├── 02_feature_engineering_fabric.Notebook/
@@ -114,523 +195,12 @@ fabric-predictive-maintenance/
 └── README.md
 ```
 
-> If `PredictiveMaintenanceReport_Designer.Notebook/` has not yet been synchronized through Fabric Git, remove that line until the notebook is committed.
+---
 
-Fabric-generated artifact definitions are changed in Microsoft Fabric and committed through native Fabric Git integration. They are not edited manually in GitHub.
+## Limitations
 
-## Data pipeline
-
-### 1. Deterministic Bronze generation
-
-`00_generate_demo_data_fabric` uses the fixed reference timestamp:
-
-```text
-2026-11-06 14:00:00 UTC
-```
-
-Repeated runs produce the same logical date range and identifiers rather than shifting with `datetime.now()` or `current_date()`.
-
-| Bronze table | Rows |
-|---|---:|
-| `bronze_machine_master` | 100 |
-| `bronze_failure_events` | 150 |
-| `bronze_maintenance_events` | 300 |
-| `bronze_machine_telemetry` | 1,728,000 |
-
-Telemetry contains 180 days of 15-minute observations for 100 machines. The generator creates deterministic baseline sensor behavior, failure-specific degradation profiles, variable warning windows, and background anomalies to create class overlap.
-
-### 2. Silver transformation
-
-`01_silver_transformation_fabric` performs:
-
-- explicit type casting
-- identifier normalization
-- controlled-category validation
-- future-date validation against the fixed reference date
-- deterministic rejection of duplicate business keys
-- uniqueness checks for `telemetry_id`
-- uniqueness checks for `(machine_id, telemetry_timestamp)`
-- orphan checks for failure, maintenance, and telemetry records
-- technical range validation for all sensor values
-
-| Silver table | Rows |
-|---|---:|
-| `silver_machine_master` | 100 |
-| `silver_failure_events` | 150 |
-| `silver_maintenance_events` | 300 |
-| `silver_machine_telemetry` | 1,728,000 |
-
-### 3. Gold feature engineering
-
-`02_feature_engineering_fabric` produces one record per machine and complete day. Incomplete machine-days are reported and excluded rather than silently treated as complete.
-
-The feature set includes:
-
-- daily temperature, vibration, pressure, speed, power, and load statistics
-- one-day changes for selected telemetry measures
-- seven-day rolling averages
-- maintenance count, duration, and cost over the previous 30 days
-- `has_maintenance_history`
-- `days_since_last_maintenance`
-- machine attributes and machine age
-- seven-day future-failure target
-
-The final feature table is:
-
-```text
-gold_machine_features_daily
-```
-
-| Metric | Result |
-|---|---:|
-| Machine-day rows | 17,900 |
-| Machines | 100 |
-| Positive target rows | 1,044 |
-| Positive rate | 5.83% |
-
-The notebook verifies that known leakage columns, including failure dates, failure IDs, helper degradation signals, and future-event fields, are absent from model inputs.
-
-## Model training and evaluation
-
-`03_model_training_fabric` uses a chronological split:
-
-- training: earliest 70% of feature dates
-- validation: next 15%
-- test: latest 15%
-
-This prevents neighboring machine-days from being randomly mixed across training and evaluation datasets.
-
-The notebook compares Logistic Regression with LightGBM, handles class imbalance, encodes categorical values with unknown-category support, and stores preprocessing with the classifier in one scikit-learn pipeline.
-
-Reported metrics include:
-
-- PR AUC
-- ROC AUC
-- precision
-- recall
-- F1 score
-- confusion-matrix counts
-- train-to-validation ROC AUC gap
-
-### Threshold policy
-
-The decision threshold is selected on the validation set using:
-
-```text
-maximize validation F1 subject to precision >= 0.25
-```
-
-The selected threshold is stored as a tag on the exact registered model version. The test set is then used once for final evaluation.
-
-### Approved model version
-
-Microsoft Fabric returned HTTP `404` for MLflow registered-model aliases in the tested environment. The project therefore uses the model-version tag:
-
-```text
-deployment_status = champion
-```
-
-The scoring notebook selects the version carrying this tag and reads `decision_threshold` from the same version, preventing model-version and threshold mismatches.
-
-Registered model:
-
-```text
-predictive_maintenance_lightgbm
-```
-
-## Batch scoring
-
-`04_batch_scoring_fabric`:
-
-- loads the version tagged `deployment_status = champion`
-- reads the version-bound decision threshold
-- validates required model features
-- checks feature freshness
-- scores the latest feature date for all 100 machines
-- stores probability and binary alert separately
-- assigns operational risk levels
-- records model name, version, deployment status, threshold, and UTC scoring timestamp
-
-Predictions are retained in:
-
-```text
-gold_failure_predictions_history
-```
-
-The notebook uses an idempotent Delta `MERGE` key comprising machine, feature date, model version, and threshold.
-
-| Column | Description |
-|---|---|
-| `machine_id` | Unique machine identifier. |
-| `feature_date` | Date represented by the scored features. |
-| `failure_probability` | Continuous seven-day failure probability. |
-| `model_alert` | Binary decision produced with the version-bound threshold. |
-| `risk_level` | Operational band independent of the binary alert. |
-| `model_name` | Registered model name. |
-| `model_version` | Exact version used for scoring. |
-| `deployment_status` | Version approval tag, currently `champion`. |
-| `decision_threshold` | Threshold associated with the selected version. |
-| `prediction_timestamp_utc` | UTC scoring timestamp. |
-
-## Reporting layer
-
-`05_reporting_layer_fabric` builds:
-
-```text
-gold_maintenance_risk_current
-```
-
-The snapshot combines current predictions, machine attributes, telemetry features, maintenance features, model metadata, inspection priority, and recommended action.
-
-The reporting contract separates:
-
-- `failure_probability`, a continuous model output
-- `risk_level`, an operational probability band
-- `model_alert`, a stricter binary decision
-
-A machine can therefore be `HIGH` risk while `model_alert = 0`.
-
-## Risk classification
-
-| Risk level | Probability range | Interpretation |
-|---|---:|---|
-| `LOW` | below 20% | Continue standard monitoring. |
-| `MEDIUM` | 20% to below 40% | Review within seven days. |
-| `HIGH` | 40% to below 70% | Inspect within 72 hours. |
-| `CRITICAL` | 70% or above | Inspect within 24 hours. |
-
-The binary alert threshold is loaded from the approved model version during scoring and is not hardcoded in the reporting layer.
-
-## Current validated scoring results
-
-| Metric | Result |
-|---|---:|
-| Machines monitored | 100 |
-| Active alerts | 0 |
-| Alert rate | 0.00% |
-| Average failure risk | 12.50% |
-| Low-risk machines | 33 |
-| Medium-risk machines | 57 |
-| High-risk machines | 10 |
-| Critical-risk machines | 0 |
-
-Zero model alerts is a valid outcome. The approved threshold was not lowered merely to force positive predictions.
-
-## Semantic model
-
-The Direct Lake semantic model is stored as:
-
-```text
-Predictive Maintenance Analytics.SemanticModel
-```
-
-The report uses `gold_maintenance_risk_current` for operational KPIs, machine details, and risk distribution. `gold_machine_features_daily` remains available for feature-level analysis.
-
-Core DAX measures:
-
-```DAX
-Total Machines Current =
-DISTINCTCOUNT(
-    gold_maintenance_risk_current[machine_id]
-)
-```
-
-```DAX
-Model Alerts =
-SUM(
-    gold_maintenance_risk_current[model_alert]
-)
-```
-
-```DAX
-Model Alert Rate =
-DIVIDE(
-    [Model Alerts],
-    [Total Machines Current],
-    0
-)
-```
-
-```DAX
-Average Failure Probability =
-AVERAGE(
-    gold_maintenance_risk_current[failure_probability]
-)
-```
-
-```DAX
-High Risk Machines Current =
-CALCULATE(
-    DISTINCTCOUNT(
-        gold_maintenance_risk_current[machine_id]
-    ),
-    gold_maintenance_risk_current[risk_level] = "HIGH"
-        || gold_maintenance_risk_current[risk_level] = "CRITICAL"
-)
-```
-
-## Power BI dashboard
-
-The report is stored as:
-
-```text
-Predictive Maintenance Dashboard.Report
-```
-
-![Predictive Maintenance Dashboard](docs/images/predictive-maintenance-dashboard.png)
-
-The redesigned dashboard includes:
-
-- `Machines Monitored`
-- `Active Alerts`
-- `High-Risk Machines`
-- `Alert Rate`
-- `Average Failure Risk`
-- `Location` dropdown slicer
-- `Machine Type` dropdown slicer
-- `Machine Risk Details` table
-- `Machines by Risk Level` horizontal bar chart
-
-The layout was aligned to a common grid while preserving all report fields, visual-level filters, semantic-model measures, and validated values.
-
-## PBIR report automation
-
-A dedicated Microsoft Fabric notebook was used to inspect and redesign the Power BI report through the Microsoft Fabric REST API.
-
-```text
-Predictive Maintenance Dashboard
-        |
-        v
-Get Report Definition
-        |
-        v
-Decode InlineBase64 PBIR parts
-        |
-        v
-Inspect visual.json definitions
-        |
-        v
-Validate visual IDs, fields, filters, and positions
-        |
-        v
-Create modified in-memory definition
-        |
-        v
-Validate expected visual changes
-        |
-        v
-Update Report Definition
-        |
-        v
-Poll the Fabric long-running operation
-        |
-        v
-Verify the saved report definition
-```
-
-### Fabric REST API operations
-
-```text
-POST /v1/workspaces/{workspaceId}/reports/{reportId}/getDefinition
-POST /v1/workspaces/{workspaceId}/reports/{reportId}/updateDefinition
-GET  /v1/operations/{operationId}
-GET  /v1/operations/{operationId}/result
-```
-
-Authentication uses the notebook identity without hardcoded credentials:
-
-```python
-notebookutils.credentials.getToken("pbi")
-```
-
-The report automation notebook does not require a default Lakehouse because it operates on the report definition rather than Lakehouse data.
-
-### Automated report improvements
-
-The notebook:
-
-- inventoried all report pages and visuals
-- captured visual IDs, types, fields, filters, positions, and tab order
-- standardized business-facing KPI names
-- increased KPI value font size to 28
-- configured `Location` and `Machine Type` as dropdown slicers
-- converted risk distribution to a horizontal clustered bar chart
-- resized the machine-detail table and risk chart
-- applied consistent titles, borders, padding, and alignment
-- changed only expected `visual.json` definitions
-- preserved fields, filters, and the semantic model
-
-### Deployment safeguards
-
-Before each update, the notebook:
-
-- verified the expected visual IDs
-- verified changed definition paths
-- checked slicer mode after modification
-- checked KPI font size after modification
-- preserved filter configurations
-- preserved report fields
-- prepared an in-memory rollback request body
-- polled the Fabric operation until completion
-
-Example validation output:
-
-```text
-FILTER AND KPI FIX VALIDATION PASSED
-Slicer dropdowns configured: 2
-KPI value font size: 28
-Fields changed: No
-Filters changed: No
-Semantic model changed: No
-Rollback stored: rollback_request_body
-```
-
-## Why the report automation matters
-
-This project demonstrates that a Power BI report can be treated as a structured engineering artifact rather than only a manually edited presentation layer.
-
-PBIR definitions make it possible to:
-
-- inspect visual configuration programmatically
-- apply exact coordinates and dimensions
-- standardize business terminology
-- preserve filters during layout changes
-- validate the intended scope before deployment
-- reject unexpected definition changes
-- prepare rollback payloads before updating the report
-
-## End-to-end validation
-
-The final hardening run confirmed:
-
-- 20 of 20 Spark jobs succeeded for deterministic Bronze generation
-- 20 of 20 Spark jobs succeeded for Silver transformation
-- 20 of 20 Spark jobs succeeded for feature engineering
-- the MLflow training run completed successfully
-- 20 of 20 Spark jobs succeeded for batch scoring
-- 19 of 19 Spark jobs succeeded for the reporting layer
-- 1,728,000 unique telemetry records
-- 17,900 Gold machine-day feature records
-- 100 current machine scores
-- no null current predictions
-- prediction history retained
-- current reporting snapshot created
-- model alert and risk level separated
-- Direct Lake report KPIs and slicers validated
-- PBIR report-definition updates validated
-- native Fabric-to-Git synchronization completed with zero pending changes
-
-## Reproducing the project
-
-### Prerequisites
-
-- Microsoft Fabric workspace on supported capacity or an active trial
-- permission to create and run Fabric notebooks, Lakehouse, Data Science, semantic-model, and report items
-- read and write permission for the Power BI report
-- Fabric Git integration with GitHub
-- PySpark, LightGBM, scikit-learn, pandas, NumPy, Delta Lake, and MLflow available in the Fabric runtime
-
-### Execution order
-
-```text
-00_generate_demo_data_fabric
-01_silver_transformation_fabric
-02_feature_engineering_fabric
-03_model_training_fabric
-04_batch_scoring_fabric
-05_reporting_layer_fabric
-```
-
-After execution:
-
-1. Confirm the model version has `deployment_status = champion` and a `decision_threshold` tag.
-2. Confirm `gold_failure_predictions_history` contains the current model version.
-3. Confirm `gold_maintenance_risk_current` contains one current record per machine.
-4. Refresh the Direct Lake semantic model or report visuals if required.
-5. Validate KPI values, risk distribution, table values, and both slicers.
-6. Run `PredictiveMaintenanceReport_Designer` to inspect or deploy validated PBIR changes.
-
-## Security and operational considerations
-
-- The project contains synthetic data and no customer or production telemetry.
-- No secrets, passwords, tokens, or connection strings should be committed.
-- Workspace identities, permissions, capacity, and regional settings must be validated separately after restore.
-- The scoring notebook rejects stale features beyond its configured tolerance.
-- Production deployment should use a controlled model-approval process rather than relying solely on a text tag.
-- The current implementation demonstrates batch inference, not real-time safety monitoring.
-- Report-definition scripts must validate visual IDs and PBIR schema structures before reuse with another report.
-
-## Known limitations
-
-- Data and failure mechanisms are synthetic.
-- Injected degradation profiles are based on known synthetic future failures.
-- Model metrics validate the workflow, not production industrial performance.
-- Risk bands are operational heuristics rather than calibrated maintenance-service levels.
-- MLflow registered-model aliases were unavailable in the tested Fabric environment; version tags are used instead.
-- Streaming ingestion and online inference are not implemented.
-- Automated work-order creation and alert delivery are outside the current scope.
-- SHAP explanations are not persisted for individual predictions.
-- Drift monitoring and automated retraining are not implemented.
-- Prediction-outcome reconciliation requires future observed failure data.
-- PBIR visual properties can change between schema versions.
-- The in-memory rollback payload remains available only during the active notebook session unless explicitly persisted.
-
-## Potential extensions
-
-- SHAP-based local explanations
-- probability calibration
-- event-level failure-detection metrics
-- cost-sensitive threshold optimization
-- prediction-outcome reconciliation
-- model and data drift monitoring
-- automated retraining with approval gates
-- Eventstream ingestion and real-time feature processing
-- Power Automate or Teams maintenance notifications
-- enterprise asset-management integration
-- Development, Test, and Production deployment pipelines
-
-## AI-assisted development disclosure
-
-Developed by Kamil Soszka with Microsoft Copilot used as the sole AI-assisted development partner for architecture review, PySpark and ML refinement, PBIR report automation, documentation, validation, and troubleshooting. All environment operations, implementation decisions, testing, and final acceptance were performed by the project owner.
-
-## Skills demonstrated
-
-- Microsoft Fabric Data Engineering
-- Fabric Data Science and MLflow
-- PySpark and Spark SQL
-- Delta Lake and Medallion architecture
-- deterministic synthetic-data engineering
-- leakage-aware feature engineering
-- chronological model evaluation
-- LightGBM and scikit-learn pipelines
-- model-version governance
-- idempotent batch scoring
-- Direct Lake semantic modeling
-- DAX and Power BI
-- Power BI Project format and PBIR JSON
-- Microsoft Fabric REST API
-- Python report-definition automation
-- validation-driven deployment
-- rollback preparation
-- native Fabric Git integration
-
-## Project status
-
-The current hardening stage is complete for:
-
-- deterministic data generation
-- Bronze, Silver, and Gold processing
-- feature engineering
-- chronological model training and evaluation
-- registered-model version governance
-- version-bound threshold management
-- historical batch scoring
-- current reporting snapshot
-- Direct Lake semantic model
-- Power BI dashboard redesign
-- PBIR report automation
-- Git synchronization
-- technical validation
+- Synthetic telemetry with injected degradation signals is used for demonstration and reproducibility; performance does not represent real industrial machinery.
+- The current scoring snapshot represents a single latest complete feature date (`100` machines); under the strict `0.7203` threshold, high-risk machines (`10`) fall below the binary alert cutoff.
 
 ## License
 
