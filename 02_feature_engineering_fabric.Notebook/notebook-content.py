@@ -23,8 +23,7 @@
 # MARKDOWN ********************
 
 # # 02_feature_engineering_fabric
-#
-# Leakage-aware daily feature engineering with completeness diagnostics, NULL-preserving maintenance recency, seven-day targets, and trend/deviation features.  # noqa: E501
+# # Leakage-aware daily feature engineering with completeness diagnostics, NULL-preserving maintenance recency, seven-day targets, and trend/deviation features.  # noqa: E501
 
 # CELL ********************
 

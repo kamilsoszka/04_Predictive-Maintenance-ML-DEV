@@ -23,8 +23,7 @@
 # MARKDOWN ********************
 
 # # 04_batch_scoring
-#
-# Loads the approved Champion model and its version-bound threshold, validates feature freshness,
+# # Loads the approved Champion model and its version-bound threshold, validates feature freshness,
 # scores the exact 28-day backtest window, and maintains a strict idempotent 2,800-row history table.  # noqa: E501
 
 # CELL ********************

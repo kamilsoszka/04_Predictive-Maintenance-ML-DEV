@@ -23,8 +23,7 @@
 # MARKDOWN ********************
 
 # # 00_generate_demo_data_fabric
-#
-# Deterministic synthetic Bronze-layer generator anchored to a fixed UTC reference timestamp.
+# # Deterministic synthetic Bronze-layer generator anchored to a fixed UTC reference timestamp.
 # Historical failure events remain strictly <= REFERENCE_DATE (zero future leakage), while imminent
 # horizon signals simulate active degradation on the latest snapshot day.
 

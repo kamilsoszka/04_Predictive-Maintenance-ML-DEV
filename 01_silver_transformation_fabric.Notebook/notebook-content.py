@@ -23,8 +23,7 @@
 # MARKDOWN ********************
 
 # # 01_silver_transformation_fabric
-#
-# Contract-driven Bronze-to-Silver standardization with explicit DQ metrics, quarantine tables, category validation, and orphan rejection.  # noqa: E501
+# # Contract-driven Bronze-to-Silver standardization with explicit DQ metrics, quarantine tables, category validation, and orphan rejection.  # noqa: E501
 
 # CELL ********************
 
