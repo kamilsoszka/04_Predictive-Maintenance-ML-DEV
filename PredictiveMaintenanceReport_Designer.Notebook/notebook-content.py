@@ -13,22 +13,22 @@ import logging
 
 logger = logging.getLogger(__name__)
 if not logger.handlers:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+    )
 
 # CELL ********************
 
 import base64
 import json
 import time
+
 import requests
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
 REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
 API_BASE_URL = "https://api.fabric.microsoft.com/v1"
-GET_DEFINITION_URL = (
-    f"{API_BASE_URL}/workspaces/{WORKSPACE_ID}"
-    f"/reports/{REPORT_ID}/getDefinition"
-)
+GET_DEFINITION_URL = f"{API_BASE_URL}/workspaces/{WORKSPACE_ID}/reports/{REPORT_ID}/getDefinition"
 
 
 def get_headers():
@@ -41,9 +41,7 @@ def get_headers():
 
 def wait_for_operation(response, request_headers):
     if response.status_code != 202:
-        raise RuntimeError(
-            f"Unexpected HTTP status: {response.status_code}\n{response.text}"
-        )
+        raise RuntimeError(f"Unexpected HTTP status: {response.status_code}\n{response.text}")
 
     operation_id = response.headers.get("x-ms-operation-id")
     operation_url = response.headers.get("Location")
@@ -143,11 +141,7 @@ def find_literals(value):
 
 
 def get_title(visual_data):
-    title_objects = (
-        visual_data.get("visual", {})
-        .get("visualContainerObjects", {})
-        .get("title", [])
-    )
+    title_objects = visual_data.get("visual", {}).get("visualContainerObjects", {}).get("title", [])
     for title_object in title_objects:
         text_property = title_object.get("properties", {}).get("text", {})
         literals = find_literals(text_property)
@@ -157,11 +151,7 @@ def get_title(visual_data):
 
 
 def get_projection_fields(visual_data):
-    query_state = (
-        visual_data.get("visual", {})
-        .get("query", {})
-        .get("queryState", {})
-    )
+    query_state = visual_data.get("visual", {}).get("query", {}).get("queryState", {})
     fields = []
     for role_name, role_data in query_state.items():
         for projection in role_data.get("projections", []):
@@ -176,27 +166,15 @@ def get_projection_fields(visual_data):
 
 
 def get_page_name(page_data):
-    return (
-        page_data.get("displayName")
-        or page_data.get("name")
-        or "(unknown page)"
-    )
+    return page_data.get("displayName") or page_data.get("name") or "(unknown page)"
 
 
 logger.info("Downloading the current report definition...")
 report_parts = download_definition()
 
-page_paths = sorted(
-    path
-    for path in report_parts
-    if path.lower().endswith("/page.json")
-)
+page_paths = sorted(path for path in report_parts if path.lower().endswith("/page.json"))
 
-visual_paths = sorted(
-    path
-    for path in report_parts
-    if path.lower().endswith("/visual.json")
-)
+visual_paths = sorted(path for path in report_parts if path.lower().endswith("/visual.json"))
 
 pages = []
 for path in page_paths:
@@ -223,9 +201,7 @@ for path in visual_paths:
             "visual_id": visual_data.get("name", ""),
             "title": get_title(visual_data),
             "visual_type": visual.get("visualType", "unknown"),
-            "filter_count": len(
-                visual_data.get("filterConfig", {}).get("filters", [])
-            ),
+            "filter_count": len(visual_data.get("filterConfig", {}).get("filters", [])),
             "x": position.get("x"),
             "y": position.get("y"),
             "width": position.get("width"),
@@ -292,9 +268,7 @@ logger.info("Report updated: No")
 import json
 
 if "visuals" not in globals():
-    raise RuntimeError(
-        "Run the complete report audit cell first."
-    )
+    raise RuntimeError("Run the complete report audit cell first.")
 
 compact_audit = [
     {
@@ -307,21 +281,15 @@ compact_audit = [
             "y": item["y"],
             "width": item["width"],
             "height": item["height"],
-            "tab_order": item["tab_order"]
+            "tab_order": item["tab_order"],
         },
-        "fields": item["fields"]
+        "fields": item["fields"],
     }
     for item in visuals
 ]
 
 logger.info("COMPACT VISUAL AUDIT")
-logger.info(
-    json.dumps(
-        compact_audit,
-        indent=2,
-        ensure_ascii=False
-    )
-)
+logger.info(json.dumps(compact_audit, indent=2, ensure_ascii=False))
 logger.info("AUDIT EXPORT COMPLETED")
 logger.info("Report updated: No")
 
@@ -334,11 +302,8 @@ logger.info("Report updated: No")
 
 # CELL ********************
 
-import base64
 import copy
 import json
-import time
-import requests
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
 REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
@@ -466,9 +431,7 @@ def find_visual_path(parts, visual_id):
     suffix = f"/visuals/{visual_id}/visual.json"
     matches = [path for path in parts if path.endswith(suffix)]
     if len(matches) != 1:
-        raise RuntimeError(
-            f"Expected one definition for {visual_id}; found {len(matches)}."
-        )
+        raise RuntimeError(f"Expected one definition for {visual_id}; found {len(matches)}.")
     return matches[0]
 
 
@@ -477,11 +440,7 @@ def literal(value):
 
 
 def set_title(visual_data, title):
-    container = (
-        visual_data
-        .setdefault("visual", {})
-        .setdefault("visualContainerObjects", {})
-    )
+    container = visual_data.setdefault("visual", {}).setdefault("visualContainerObjects", {})
     container["title"] = [
         {
             "properties": {
@@ -497,11 +456,7 @@ def set_title(visual_data, title):
 
 
 def set_container_style(visual_data):
-    container = (
-        visual_data
-        .setdefault("visual", {})
-        .setdefault("visualContainerObjects", {})
-    )
+    container = visual_data.setdefault("visual", {}).setdefault("visualContainerObjects", {})
     container["border"] = [
         {
             "properties": {
@@ -512,9 +467,7 @@ def set_container_style(visual_data):
             }
         }
     ]
-    container["dropShadow"] = [
-        {"properties": {"show": literal("false")}}
-    ]
+    container["dropShadow"] = [{"properties": {"show": literal("false")}}]
     container["padding"] = [
         {
             "properties": {
@@ -576,9 +529,7 @@ for visual_id, config in VISUAL_CONFIG.items():
     modified_visual_paths.append(path)
 
 changed_existing_paths = [
-    path
-    for path in sorted(original_parts)
-    if modified_parts.get(path) != original_parts[path]
+    path for path in sorted(original_parts) if modified_parts.get(path) != original_parts[path]
 ]
 
 if set(changed_existing_paths) != set(modified_visual_paths):
@@ -652,9 +603,8 @@ logger.info("Lakehouse required: No")
 
 # CELL ********************
 
-import base64
 import json
-import time
+
 import requests
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
@@ -683,9 +633,7 @@ def get_headers():
 
 def wait_for_operation(response, request_headers):
     if response.status_code != 202:
-        raise RuntimeError(
-            f"Unexpected HTTP status: {response.status_code}\n{response.text}"
-        )
+        raise RuntimeError(f"Unexpected HTTP status: {response.status_code}\n{response.text}")
 
     operation_id = response.headers.get("x-ms-operation-id")
     operation_url = response.headers.get("Location")
@@ -760,9 +708,7 @@ def find_visual_path(parts, visual_id):
     suffix = f"/visuals/{visual_id}/visual.json"
     matches = [path for path in parts if path.endswith(suffix)]
     if len(matches) != 1:
-        raise RuntimeError(
-            f"Expected one definition for {visual_id}; found {len(matches)}."
-        )
+        raise RuntimeError(f"Expected one definition for {visual_id}; found {len(matches)}.")
     return matches[0]
 
 
@@ -795,10 +741,9 @@ logger.info("Report updated: No")
 
 # CELL ********************
 
-import base64
 import copy
 import json
-import time
+
 import requests
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
@@ -932,9 +877,7 @@ def find_visual_path(parts, visual_id):
     suffix = f"/visuals/{visual_id}/visual.json"
     matches = [path for path in parts if path.endswith(suffix)]
     if len(matches) != 1:
-        raise RuntimeError(
-            f"Expected one definition for {visual_id}; found {len(matches)}."
-        )
+        raise RuntimeError(f"Expected one definition for {visual_id}; found {len(matches)}.")
     return matches[0]
 
 
@@ -956,11 +899,7 @@ def set_position(visual_data, position):
 
 
 def set_title(visual_data, title, size):
-    container = (
-        visual_data
-        .setdefault("visual", {})
-        .setdefault("visualContainerObjects", {})
-    )
+    container = visual_data.setdefault("visual", {}).setdefault("visualContainerObjects", {})
     container["title"] = [
         {
             "properties": {
@@ -976,11 +915,7 @@ def set_title(visual_data, title, size):
 
 
 def set_padding(visual_data, top, bottom, left, right):
-    container = (
-        visual_data
-        .setdefault("visual", {})
-        .setdefault("visualContainerObjects", {})
-    )
+    container = visual_data.setdefault("visual", {}).setdefault("visualContainerObjects", {})
     container["padding"] = [
         {
             "properties": {
@@ -1096,9 +1031,7 @@ for visual_id, config in LOWER_VISUALS.items():
     expected_paths.append(path)
 
 changed_paths = [
-    path
-    for path in sorted(original_parts)
-    if modified_parts.get(path) != original_parts[path]
+    path for path in sorted(original_parts) if modified_parts.get(path) != original_parts[path]
 ]
 
 if set(changed_paths) != set(expected_paths):

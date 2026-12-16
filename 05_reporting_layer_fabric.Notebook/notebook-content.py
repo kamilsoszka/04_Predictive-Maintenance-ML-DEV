@@ -23,7 +23,7 @@
 # MARKDOWN ********************
 
 # # 05_reporting_layer
-# 
+#
 # Builds the current champion reporting snapshot and Gold dimension tables while keeping risk tiers separate from binary alerts.
 
 # CELL ********************
@@ -124,7 +124,9 @@ summary = report_df.agg(
     F.countDistinct("machine_id").alias("machine_count"),
     F.sum("model_alert").alias("model_alert_count"),
     *[
-        F.sum(F.when(F.col("risk_level") == level, 1).otherwise(0)).alias(f"{level.lower()}_risk_count")
+        F.sum(F.when(F.col("risk_level") == level, 1).otherwise(0)).alias(
+            f"{level.lower()}_risk_count"
+        )
         for level in ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
     ],
 )
@@ -132,7 +134,10 @@ row = summary.first()
 assert row["row_count"] == machines_df.select("machine_id").distinct().count()
 assert row["row_count"] == row["machine_count"]
 assert row["model_alert_count"] <= row["machine_count"]
-assert sum(row[f"{level}_risk_count"] for level in ["low", "medium", "high", "critical"]) == row["row_count"]
+assert (
+    sum(row[f"{level}_risk_count"] for level in ["low", "medium", "high", "critical"])
+    == row["row_count"]
+)
 display(summary)
 display(report_df.orderBy("inspection_priority", F.desc("failure_probability")).limit(20))
 
@@ -145,7 +150,12 @@ display(report_df.orderBy("inspection_priority", F.desc("failure_probability")).
 
 # CELL ********************
 
-(report_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(CURRENT_TABLE))
+(
+    report_df.write.format("delta")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable(CURRENT_TABLE)
+)
 
 saved = spark.table(CURRENT_TABLE)
 assert saved.count() == report_df.count()
@@ -170,7 +180,12 @@ dim_machine_df = machines_df.select(
     "installation_date",
 ).dropDuplicates(["machine_id"])
 assert dim_machine_df.count() == dim_machine_df.select("machine_id").distinct().count()
-(dim_machine_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable("gold_dim_machine"))
+(
+    dim_machine_df.write.format("delta")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable("gold_dim_machine")
+)
 
 date_bounds = features_df.agg(
     F.min("feature_date").alias("min_date"),
@@ -197,7 +212,12 @@ dim_date_df = (
     .withColumn("is_weekend", F.when(F.dayofweek("date_key").isin(1, 7), 1).otherwise(0))
 )
 assert dim_date_df.count() == dim_date_df.select("date_key").distinct().count()
-(dim_date_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable("gold_dim_date"))
+(
+    dim_date_df.write.format("delta")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable("gold_dim_date")
+)
 
 print(f"Saved gold_dim_machine={dim_machine_df.count()}, gold_dim_date={dim_date_df.count()}")
 

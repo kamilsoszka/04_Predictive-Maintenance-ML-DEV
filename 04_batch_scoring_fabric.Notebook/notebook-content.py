@@ -23,13 +23,13 @@
 # MARKDOWN ********************
 
 # # 04_batch_scoring
-# 
+#
 # Loads the approved Champion model and its version-bound threshold, validates feature freshness,
 # scores the exact 28-day backtest window, and maintains a strict idempotent 2,800-row history table.
 
 # CELL ********************
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import mlflow.sklearn
 import numpy as np
@@ -63,7 +63,9 @@ approved_versions = [
     for version in model_versions
     if (version.tags or {}).get("deployment_status") == DEPLOYMENT_STATUS
 ]
-assert len(approved_versions) == 1, f"Expected exactly 1 champion version, found {len(approved_versions)}"
+assert len(approved_versions) == 1, (
+    f"Expected exactly 1 champion version, found {len(approved_versions)}"
+)
 champion_version = approved_versions[0]
 MODEL_VERSION = str(champion_version.version)
 model_tags = champion_version.tags or {}
@@ -90,7 +92,11 @@ feature_df = spark.table(FEATURE_TABLE)
 latest_date = feature_df.agg(F.max("feature_date").alias("latest_date")).first()["latest_date"]
 assert latest_date is not None
 ref_expr = F.to_date(F.lit(REFERENCE_DATE)) if REFERENCE_DATE else F.current_date()
-age_days = spark.range(1).select(F.datediff(ref_expr, F.lit(latest_date)).alias("age_days")).first()["age_days"]
+age_days = (
+    spark.range(1)
+    .select(F.datediff(ref_expr, F.lit(latest_date)).alias("age_days"))
+    .first()["age_days"]
+)
 assert 0 <= age_days <= MAX_FEATURE_AGE_DAYS, f"Stale feature data: {age_days} days old"
 
 window_start_date = (
@@ -99,9 +105,13 @@ window_start_date = (
     .first()["start_date"]
 )
 scored_window_df = feature_df.filter(
-    (F.col("feature_date") >= F.lit(window_start_date)) & (F.col("feature_date") <= F.lit(latest_date))
+    (F.col("feature_date") >= F.lit(window_start_date))
+    & (F.col("feature_date") <= F.lit(latest_date))
 )
-assert scored_window_df.count() == scored_window_df.select("machine_id", "feature_date").distinct().count(), "Duplicate machine-day rows"
+assert (
+    scored_window_df.count()
+    == scored_window_df.select("machine_id", "feature_date").distinct().count()
+), "Duplicate machine-day rows"
 machine_count = scored_window_df.select("machine_id").distinct().count()
 feature_columns = list(model_pipeline.feature_names_in_)
 missing = [c for c in feature_columns if c not in scored_window_df.columns]
@@ -114,14 +124,16 @@ source_pdf = (
 )
 probabilities = model_pipeline.predict_proba(source_pdf[feature_columns])[:, 1]
 alerts = (probabilities >= DECISION_THRESHOLD).astype(int)
-scored_at = datetime.now(timezone.utc).replace(tzinfo=None)
+scored_at = datetime.now(UTC).replace(tzinfo=None)
 
-pdf = pd.DataFrame({
-    "machine_id": source_pdf["machine_id"],
-    "feature_date": source_pdf["feature_date"],
-    "failure_probability": probabilities,
-    "model_alert": alerts,
-})
+pdf = pd.DataFrame(
+    {
+        "machine_id": source_pdf["machine_id"],
+        "feature_date": source_pdf["feature_date"],
+        "failure_probability": probabilities,
+        "model_alert": alerts,
+    }
+)
 # Risk thresholds aligned 1:1 with pm_analytics.domain.classify_risk_level
 pdf["risk_level"] = pd.cut(
     pdf["failure_probability"],
@@ -135,18 +147,20 @@ pdf["deployment_status"] = DEPLOYMENT_STATUS
 pdf["decision_threshold"] = DECISION_THRESHOLD
 pdf["prediction_timestamp_utc"] = scored_at
 
-schema = T.StructType([
-    T.StructField("machine_id", T.StringType(), False),
-    T.StructField("feature_date", T.DateType(), False),
-    T.StructField("failure_probability", T.DoubleType(), False),
-    T.StructField("model_alert", T.IntegerType(), False),
-    T.StructField("risk_level", T.StringType(), False),
-    T.StructField("model_name", T.StringType(), False),
-    T.StructField("model_version", T.StringType(), False),
-    T.StructField("deployment_status", T.StringType(), False),
-    T.StructField("decision_threshold", T.DoubleType(), False),
-    T.StructField("prediction_timestamp_utc", T.TimestampType(), False),
-])
+schema = T.StructType(
+    [
+        T.StructField("machine_id", T.StringType(), False),
+        T.StructField("feature_date", T.DateType(), False),
+        T.StructField("failure_probability", T.DoubleType(), False),
+        T.StructField("model_alert", T.IntegerType(), False),
+        T.StructField("risk_level", T.StringType(), False),
+        T.StructField("model_name", T.StringType(), False),
+        T.StructField("model_version", T.StringType(), False),
+        T.StructField("deployment_status", T.StringType(), False),
+        T.StructField("decision_threshold", T.DoubleType(), False),
+        T.StructField("prediction_timestamp_utc", T.TimestampType(), False),
+    ]
+)
 predictions_df = spark.createDataFrame(pdf, schema=schema)
 assert predictions_df.filter(F.col("failure_probability").isNull()).count() == 0
 display(predictions_df.orderBy(F.desc("failure_probability")).limit(10))
@@ -189,11 +203,17 @@ else:
 
 saved = spark.table(PREDICTION_HISTORY_TABLE)
 expected_rows = BACKTEST_DAYS * machine_count
-assert saved.count() == expected_rows, f"Expected {expected_rows} backtest rows, found {saved.count()}"
+assert saved.count() == expected_rows, (
+    f"Expected {expected_rows} backtest rows, found {saved.count()}"
+)
 latest_saved = saved.filter(F.col("feature_date") == F.lit(latest_date))
 print(f"History table: {PREDICTION_HISTORY_TABLE}")
-print(f"Backtest ({window_start_date}..{latest_date}) rows: {saved.count()}, alerts: {saved.agg(F.sum('model_alert')).first()[0]}")
-print(f"Latest day ({latest_date}) machines: {latest_saved.count()}, alerts: {latest_saved.agg(F.sum('model_alert')).first()[0]}")
+print(
+    f"Backtest ({window_start_date}..{latest_date}) rows: {saved.count()}, alerts: {saved.agg(F.sum('model_alert')).first()[0]}"
+)
+print(
+    f"Latest day ({latest_date}) machines: {latest_saved.count()}, alerts: {latest_saved.agg(F.sum('model_alert')).first()[0]}"
+)
 
 # METADATA ********************
 

@@ -23,7 +23,7 @@
 # MARKDOWN ********************
 
 # # 02_feature_engineering_fabric
-# 
+#
 # Leakage-aware daily feature engineering with completeness diagnostics, NULL-preserving maintenance recency, seven-day targets, and trend/deviation features.
 
 # CELL ********************
@@ -90,23 +90,40 @@ history = (
         & (F.col("m.maintenance_date") <= F.col("d.feature_date")),
         "left",
     )
-    .groupBy(F.col("d.machine_id").alias("machine_id"), F.col("d.feature_date").alias("feature_date"))
+    .groupBy(
+        F.col("d.machine_id").alias("machine_id"), F.col("d.feature_date").alias("feature_date")
+    )
     .agg(
         F.max("m.maintenance_date").alias("last_maintenance_date"),
         F.countDistinct(
-            F.when(F.col("m.maintenance_date") >= F.date_sub(F.col("d.feature_date"), 29), F.col("m.maintenance_id"))
+            F.when(
+                F.col("m.maintenance_date") >= F.date_sub(F.col("d.feature_date"), 29),
+                F.col("m.maintenance_id"),
+            )
         ).alias("maintenance_count_30d"),
         F.sum(
-            F.when(F.col("m.maintenance_date") >= F.date_sub(F.col("d.feature_date"), 29), F.col("m.duration_hours")).otherwise(0.0)
+            F.when(
+                F.col("m.maintenance_date") >= F.date_sub(F.col("d.feature_date"), 29),
+                F.col("m.duration_hours"),
+            ).otherwise(0.0)
         ).alias("maintenance_duration_hours_30d"),
         F.sum(
-            F.when(F.col("m.maintenance_date") >= F.date_sub(F.col("d.feature_date"), 29), F.col("m.maintenance_cost")).otherwise(0.0)
+            F.when(
+                F.col("m.maintenance_date") >= F.date_sub(F.col("d.feature_date"), 29),
+                F.col("m.maintenance_cost"),
+            ).otherwise(0.0)
         ).alias("maintenance_cost_30d"),
     )
-    .withColumn("has_maintenance_history", F.when(F.col("last_maintenance_date").isNotNull(), F.lit(1)).otherwise(F.lit(0)))
+    .withColumn(
+        "has_maintenance_history",
+        F.when(F.col("last_maintenance_date").isNotNull(), F.lit(1)).otherwise(F.lit(0)),
+    )
     .withColumn(
         "days_since_last_maintenance",
-        F.when(F.col("last_maintenance_date").isNotNull(), F.datediff("feature_date", "last_maintenance_date")).otherwise(F.lit(None).cast("int")),
+        F.when(
+            F.col("last_maintenance_date").isNotNull(),
+            F.datediff("feature_date", "last_maintenance_date"),
+        ).otherwise(F.lit(None).cast("int")),
     )
     .drop("last_maintenance_date")
 )
@@ -139,16 +156,26 @@ future_targets = (
         & (F.col("f.failure_date") <= F.date_add(F.col("x.feature_date"), 7)),
         "left",
     )
-    .groupBy(F.col("x.machine_id").alias("machine_id"), F.col("x.feature_date").alias("feature_date"))
+    .groupBy(
+        F.col("x.machine_id").alias("machine_id"), F.col("x.feature_date").alias("feature_date")
+    )
     .agg(F.when(F.count("f.failure_id") > 0, 1).otherwise(0).alias("failure_within_7d"))
 )
 features = features.join(future_targets, ["machine_id", "feature_date"], "inner")
 
 w = Window.partitionBy("machine_id").orderBy("feature_date")
-for column in ["temperature_avg", "vibration_avg", "pressure_avg", "power_consumption_avg", "load_avg"]:
+for column in [
+    "temperature_avg",
+    "vibration_avg",
+    "pressure_avg",
+    "power_consumption_avg",
+    "load_avg",
+]:
     rolling_col = f"{column}_rolling_7d"
     features = (
-        features.withColumn(f"{column}_change_1d", F.coalesce(F.col(column) - F.lag(column, 1).over(w), F.lit(0.0)))
+        features.withColumn(
+            f"{column}_change_1d", F.coalesce(F.col(column) - F.lag(column, 1).over(w), F.lit(0.0))
+        )
         .withColumn(rolling_col, F.avg(column).over(w.rowsBetween(-6, 0)))
         .withColumn(f"{column}_dev_from_7d", F.col(column) - F.col(rolling_col))
     )
@@ -167,14 +194,30 @@ final_df = (
     .withColumn("machine_age_days", F.datediff("feature_date", "installation_date"))
     .drop("installation_date")
 )
-for forbidden in ["failure_date", "failure_id", "next_failure_date", "pre_failure_signal", "degradation_strength"]:
+for forbidden in [
+    "failure_date",
+    "failure_id",
+    "next_failure_date",
+    "pre_failure_signal",
+    "degradation_strength",
+]:
     assert forbidden not in final_df.columns
 assert final_df.filter(F.col("machine_age_days") < 0).count() == 0
 assert final_df.select("machine_id", "feature_date").distinct().count() == final_df.count()
 assert final_df.filter(F.col("failure_within_7d").isNull()).count() == 0
-assert final_df.filter((F.col("has_maintenance_history") == 0) & F.col("days_since_last_maintenance").isNotNull()).count() == 0
+assert (
+    final_df.filter(
+        (F.col("has_maintenance_history") == 0) & F.col("days_since_last_maintenance").isNotNull()
+    ).count()
+    == 0
+)
 
-(final_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable("gold_machine_features_daily"))
+(
+    final_df.write.format("delta")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable("gold_machine_features_daily")
+)
 summary = spark.table("gold_machine_features_daily").agg(
     F.count("*").alias("row_count"),
     F.countDistinct("machine_id").alias("machine_count"),

@@ -6,7 +6,7 @@ import json
 import re
 import sys
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -74,15 +74,23 @@ def parse_tmdl_dir(model_dir: Path, findings: list[Finding]) -> ModelSummary:
     summary = ModelSummary()
     tmdl_files = sorted(model_dir.rglob("*.tmdl"))
     if not tmdl_files:
-        findings.append(Finding("ERROR", "NO_TMDL", "Brak plików .tmdl w katalogu modelu", str(model_dir)))
+        findings.append(
+            Finding("ERROR", "NO_TMDL", "Brak plików .tmdl w katalogu modelu", str(model_dir))
+        )
         return summary
 
     for f in tmdl_files:
         raw = f.read_text(encoding="utf-8-sig", errors="replace").replace("\r\n", "\n")
         if "```" in raw:
-            findings.append(Finding("ERROR", "TMDL_MARKDOWN_FENCE", "Znaleziono znaczniki ``` w TMDL", str(f)))
+            findings.append(
+                Finding("ERROR", "TMDL_MARKDOWN_FENCE", "Znaleziono znaczniki ``` w TMDL", str(f))
+            )
 
-        lines = [(i, ln.strip(), _depth(ln)) for i, ln in enumerate(raw.split("\n"), start=1) if ln.strip()]
+        lines = [
+            (i, ln.strip(), _depth(ln))
+            for i, ln in enumerate(raw.split("\n"), start=1)
+            if ln.strip()
+        ]
         i = 0
         n = len(lines)
         while i < n:
@@ -91,7 +99,9 @@ def parse_tmdl_dir(model_dir: Path, findings: list[Finding]) -> ModelSummary:
             if m_tbl:
                 tname = m_tbl.group(1).strip().strip("'\"")
                 tdepth = dp
-                info = summary.tables.setdefault(tname, {"columns": set(), "measures": set(), "partitions": []})
+                info = summary.tables.setdefault(
+                    tname, {"columns": set(), "measures": set(), "partitions": []}
+                )
                 i += 1
                 while i < n and lines[i][2] > tdepth:
                     clno, cst, cdp = lines[i]
@@ -124,23 +134,43 @@ def parse_tmdl_dir(model_dir: Path, findings: list[Finding]) -> ModelSummary:
                     summary.relationships.append((frm, to))
                 continue
 
-            if st.startswith(f"expression '{DIRECTLAKE_EXPRESSION_NAME}'") or st.startswith(f"expression {DIRECTLAKE_EXPRESSION_NAME}"):
+            if st.startswith(f"expression '{DIRECTLAKE_EXPRESSION_NAME}'") or st.startswith(
+                f"expression {DIRECTLAKE_EXPRESSION_NAME}"
+            ):
                 summary.has_directlake = True
 
             i += 1
 
     for tbl in REQUIRED_TABLES:
         if tbl not in summary.tables:
-            findings.append(Finding("ERROR", "MISSING_TABLE", f"Brak wymaganej tabeli {tbl}", str(model_dir)))
+            findings.append(
+                Finding("ERROR", "MISSING_TABLE", f"Brak wymaganej tabeli {tbl}", str(model_dir))
+            )
         elif not summary.tables[tbl]["partitions"]:
-            findings.append(Finding("ERROR", "MISSING_PARTITION", f"Tabela {tbl} nie ma partycji DirectLake", str(model_dir)))
+            findings.append(
+                Finding(
+                    "ERROR",
+                    "MISSING_PARTITION",
+                    f"Tabela {tbl} nie ma partycji DirectLake",
+                    str(model_dir),
+                )
+            )
 
     for pair in REQUIRED_RELATIONSHIPS:
         if pair not in set(summary.relationships):
-            findings.append(Finding("ERROR", "MISSING_RELATIONSHIP", f"Brak relacji {pair[0]} -> {pair[1]}", str(model_dir)))
+            findings.append(
+                Finding(
+                    "ERROR",
+                    "MISSING_RELATIONSHIP",
+                    f"Brak relacji {pair[0]} -> {pair[1]}",
+                    str(model_dir),
+                )
+            )
 
     if not summary.has_directlake:
-        findings.append(Finding("ERROR", "MISSING_DIRECTLAKE_EXPR", "Brak wyrażenia DirectLake", str(model_dir)))
+        findings.append(
+            Finding("ERROR", "MISSING_DIRECTLAKE_EXPR", "Brak wyrażenia DirectLake", str(model_dir))
+        )
 
     pbism = model_dir / "definition.pbism"
     if pbism.exists():
@@ -148,9 +178,20 @@ def parse_tmdl_dir(model_dir: Path, findings: list[Finding]) -> ModelSummary:
             data = json.loads(pbism.read_text(encoding="utf-8-sig"))
             ver = float(str(data.get("version", "0")))
             if ver < 4.0:
-                findings.append(Finding("ERROR", "PBISM_VERSION", f"definition.pbism ma wersję {ver}, wymagane >= 4.0", str(pbism)))
+                findings.append(
+                    Finding(
+                        "ERROR",
+                        "PBISM_VERSION",
+                        f"definition.pbism ma wersję {ver}, wymagane >= 4.0",
+                        str(pbism),
+                    )
+                )
         except Exception as exc:
-            findings.append(Finding("ERROR", "BAD_PBISM", f"Błąd parsowania definition.pbism: {exc}", str(pbism)))
+            findings.append(
+                Finding(
+                    "ERROR", "BAD_PBISM", f"Błąd parsowania definition.pbism: {exc}", str(pbism)
+                )
+            )
     else:
         findings.append(Finding("ERROR", "MISSING_PBISM", "Brak definition.pbism", str(model_dir)))
 
@@ -159,7 +200,7 @@ def parse_tmdl_dir(model_dir: Path, findings: list[Finding]) -> ModelSummary:
 
 def export_model_schema(summary: ModelSummary, out_path: Path) -> None:
     payload = {
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "tables": {
             tname: {
                 "columns": {c: {"dataType": None} for c in sorted(info["columns"])},
@@ -196,7 +237,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.export_schema:
         export_model_schema(summary, args.export_schema)
         print(f"Exported TMDL schema: {args.export_schema}")
-    print(f"TMDL_VALIDATOR: tables={len(summary.tables)} relationships={len(summary.relationships)} errors={len(errors)} warnings={len(warnings)}")
+    print(
+        f"TMDL_VALIDATOR: tables={len(summary.tables)} relationships={len(summary.relationships)} errors={len(errors)} warnings={len(warnings)}"
+    )
     return 1 if (errors or (args.strict and warnings)) else 0
 
 
