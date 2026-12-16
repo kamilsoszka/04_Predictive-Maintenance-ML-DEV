@@ -24,12 +24,12 @@
 
 # # 05_reporting_layer
 # 
-# Builds an explicit current reporting snapshot from prediction history and keeps risk bands separate from binary model alerts.
+# Builds the current champion reporting snapshot and Gold dimension tables while keeping risk tiers separate from binary alerts.
 
 # CELL ********************
 
-from pyspark.sql import functions as F
 from pyspark.sql import Window
+from pyspark.sql import functions as F
 
 PREDICTION_HISTORY_TABLE = "gold_failure_predictions_history"
 FEATURE_TABLE = "gold_machine_features_daily"
@@ -45,19 +45,24 @@ CURRENT_TABLE = "gold_maintenance_risk_current"
 
 # CELL ********************
 
-history_df = spark.table(PREDICTION_HISTORY_TABLE)
+history_df = spark.table(PREDICTION_HISTORY_TABLE).filter(F.col("deployment_status") == "champion")
 features_df = spark.table(FEATURE_TABLE)
 machines_df = spark.table(MACHINE_TABLE)
 
-latest_prediction_window = Window.partitionBy("machine_id").orderBy(F.col("feature_date").desc(), F.col("prediction_timestamp_utc").desc())
+latest_prediction_window = Window.partitionBy("machine_id").orderBy(
+    F.col("feature_date").desc(),
+    F.col("prediction_timestamp_utc").desc(),
+)
 current_predictions_df = (
     history_df.withColumn("prediction_rank", F.row_number().over(latest_prediction_window))
-    .filter(F.col("prediction_rank") == 1).drop("prediction_rank")
+    .filter(F.col("prediction_rank") == 1)
+    .drop("prediction_rank")
 )
 
 current_features_df = features_df.join(
     current_predictions_df.select("machine_id", "feature_date"),
-    on=["machine_id", "feature_date"], how="inner"
+    on=["machine_id", "feature_date"],
+    how="inner",
 )
 
 report_df = (
@@ -67,31 +72,50 @@ report_df = (
     .withColumn(
         "inspection_priority",
         F.when(F.col("model_alert") == 1, 1)
-         .when(F.col("risk_level") == "CRITICAL", 1)
-         .when(F.col("risk_level") == "HIGH", 2)
-         .when(F.col("risk_level") == "MEDIUM", 3)
-         .otherwise(4)
+        .when(F.col("risk_level") == "CRITICAL", 1)
+        .when(F.col("risk_level") == "HIGH", 2)
+        .when(F.col("risk_level") == "MEDIUM", 3)
+        .otherwise(4),
     )
     .withColumn(
         "recommended_action",
         F.when(F.col("model_alert") == 1, "MODEL_ALERT_INSPECT_WITHIN_24_HOURS")
-         .when(F.col("risk_level") == "CRITICAL", "CRITICAL_RISK_INSPECT_WITHIN_24_HOURS")
-         .when(F.col("risk_level") == "HIGH", "HIGH_RISK_INSPECT_WITHIN_72_HOURS")
-         .when(F.col("risk_level") == "MEDIUM", "MEDIUM_RISK_REVIEW_WITHIN_7_DAYS")
-         .otherwise("CONTINUE_STANDARD_MONITORING")
+        .when(F.col("risk_level") == "CRITICAL", "CRITICAL_RISK_INSPECT_WITHIN_24_HOURS")
+        .when(F.col("risk_level") == "HIGH", "HIGH_RISK_INSPECT_WITHIN_72_HOURS")
+        .when(F.col("risk_level") == "MEDIUM", "MEDIUM_RISK_REVIEW_WITHIN_7_DAYS")
+        .otherwise("CONTINUE_STANDARD_MONITORING"),
     )
     .select(
-        "machine_id", "feature_date",
+        "machine_id",
+        "feature_date",
         F.col("m.machine_type").alias("machine_type"),
         F.col("m.manufacturer").alias("manufacturer"),
         F.col("m.location").alias("location"),
-        "failure_probability", "model_alert", "risk_level",
-        "inspection_priority", "recommended_action",
-        "temperature_avg", "temperature_max", "vibration_avg", "vibration_max",
-        "pressure_avg", "pressure_min", "power_consumption_avg", "power_consumption_max",
-        "load_avg", "load_max", "days_since_last_maintenance", "maintenance_count_30d",
-        "maintenance_duration_hours_30d", "maintenance_cost_30d",
-        "model_name", "model_version", "deployment_status", "decision_threshold", "prediction_timestamp_utc"
+        "failure_probability",
+        "model_alert",
+        "risk_level",
+        "inspection_priority",
+        "recommended_action",
+        "temperature_avg",
+        "temperature_max",
+        "vibration_avg",
+        "vibration_max",
+        "pressure_avg",
+        "pressure_min",
+        "power_consumption_avg",
+        "power_consumption_max",
+        "load_avg",
+        "load_max",
+        "has_maintenance_history",
+        "days_since_last_maintenance",
+        "maintenance_count_30d",
+        "maintenance_duration_hours_30d",
+        "maintenance_cost_30d",
+        "model_name",
+        "model_version",
+        "deployment_status",
+        "decision_threshold",
+        "prediction_timestamp_utc",
     )
 )
 
@@ -99,9 +123,13 @@ summary = report_df.agg(
     F.count("*").alias("row_count"),
     F.countDistinct("machine_id").alias("machine_count"),
     F.sum("model_alert").alias("model_alert_count"),
-    *[F.sum(F.when(F.col("risk_level") == level, 1).otherwise(0)).alias(f"{level.lower()}_risk_count") for level in ["LOW", "MEDIUM", "HIGH", "CRITICAL"]]
+    *[
+        F.sum(F.when(F.col("risk_level") == level, 1).otherwise(0)).alias(f"{level.lower()}_risk_count")
+        for level in ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+    ],
 )
 row = summary.first()
+assert row["row_count"] == machines_df.select("machine_id").distinct().count()
 assert row["row_count"] == row["machine_count"]
 assert row["model_alert_count"] <= row["machine_count"]
 assert sum(row[f"{level}_risk_count"] for level in ["low", "medium", "high", "critical"]) == row["row_count"]
@@ -117,8 +145,7 @@ display(report_df.orderBy("inspection_priority", F.desc("failure_probability")).
 
 # CELL ********************
 
-(report_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true")
- .saveAsTable(CURRENT_TABLE))
+(report_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(CURRENT_TABLE))
 
 saved = spark.table(CURRENT_TABLE)
 assert saved.count() == report_df.count()
@@ -135,24 +162,15 @@ print("Risk level and binary model alert are intentionally separate fields")
 
 # CELL ********************
 
-from pyspark.sql import functions as F
-
-machines_df = spark.table("silver_machine_master")
-features_df = spark.table("gold_machine_features_daily")
-
-dim_machine_df = (
-    machines_df.select(
-        "machine_id",
-        "machine_type",
-        "manufacturer",
-        "location",
-        "installation_date",
-    )
-    .dropDuplicates(["machine_id"])
-)
+dim_machine_df = machines_df.select(
+    "machine_id",
+    "machine_type",
+    "manufacturer",
+    "location",
+    "installation_date",
+).dropDuplicates(["machine_id"])
 assert dim_machine_df.count() == dim_machine_df.select("machine_id").distinct().count()
-(dim_machine_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true")
- .saveAsTable("gold_dim_machine"))
+(dim_machine_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable("gold_dim_machine"))
 
 date_bounds = features_df.agg(
     F.min("feature_date").alias("min_date"),
@@ -179,8 +197,7 @@ dim_date_df = (
     .withColumn("is_weekend", F.when(F.dayofweek("date_key").isin(1, 7), 1).otherwise(0))
 )
 assert dim_date_df.count() == dim_date_df.select("date_key").distinct().count()
-(dim_date_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true")
- .saveAsTable("gold_dim_date"))
+(dim_date_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable("gold_dim_date"))
 
 print(f"Saved gold_dim_machine={dim_machine_df.count()}, gold_dim_date={dim_date_df.count()}")
 

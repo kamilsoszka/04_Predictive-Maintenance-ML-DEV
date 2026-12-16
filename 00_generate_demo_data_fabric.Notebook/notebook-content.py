@@ -24,7 +24,9 @@
 
 # # 00_generate_demo_data_fabric
 # 
-# Deterministic synthetic Bronze-layer generator for the predictive-maintenance portfolio project. All dates are anchored to a fixed UTC reference timestamp so repeated runs produce the same logical dataset.
+# Deterministic synthetic Bronze-layer generator anchored to a fixed UTC reference timestamp.
+# Historical failure events remain strictly <= REFERENCE_DATE (zero future leakage), while imminent
+# horizon signals simulate active degradation on the latest snapshot day.
 
 # CELL ********************
 
@@ -87,6 +89,22 @@ failure_events_df = (
     .withColumn("downtime_hours", F.round(F.lit(1.0) + F.pmod(F.col("id") * 17, F.lit(95)) / F.lit(4.0), 2))
     .select("failure_id", "machine_id", "failure_date", "failure_type", "severity", "downtime_hours")
 )
+
+# Imminent horizon signals simulate ongoing physical degradation on the latest snapshot day
+# without leaking future failure rows into bronze_failure_events.
+imminent_simulation_df = (
+    spark.range(1, 7)
+    .withColumn("failure_id", F.format_string("SIM_F%03d", F.col("id")))
+    .withColumn("machine_number", (F.pmod(F.col("id") * 17, F.lit(MACHINE_COUNT)) + 1).cast("long"))
+    .withColumn("machine_id", F.format_string("M%04d", F.col("machine_number")))
+    .withColumn("failure_date", F.date_add(F.lit(REFERENCE_DATE), (F.col("id") % 4 + 1).cast("int")))
+    .withColumn("failure_type", F.element_at(F.array(*[F.lit(v) for v in ["OVERHEATING", "BEARING_FAILURE", "PRESSURE_LOSS", "ELECTRICAL_FAILURE"]]), (F.pmod(F.col("id") - 1, F.lit(4)) + 1).cast("int")))
+    .withColumn("signal_enabled", F.lit(True))
+    .withColumn("signal_intensity", F.lit(0.90))
+    .withColumn("warning_window_days", F.lit(8))
+    .select("failure_id", "machine_id", "failure_date", "failure_type", "signal_enabled", "signal_intensity", "warning_window_days")
+)
+
 maintenance_events_df = (
     spark.range(1, 301)
     .withColumn("maintenance_id", F.format_string("MN%05d", F.col("id")))
@@ -139,29 +157,46 @@ base_df = (
 
 # CELL ********************
 
-profiles_df = (
+historical_profiles_df = (
     failure_events_df
     .select("failure_id", "machine_id", "failure_type", F.col("failure_date").cast("timestamp").alias("failure_timestamp"))
     .withColumn("warning_window_days", (F.lit(2) + F.pmod(F.hash("failure_id", F.lit("window")), F.lit(13))).cast("int"))
-    .withColumn("signal_enabled", (F.pmod(F.hash("failure_id", F.lit("signal")), F.lit(1000)) / 1000.0) >= 0.20)
-    .withColumn("signal_intensity", F.lit(0.35) + F.pmod(F.hash("failure_id", F.lit("intensity")), F.lit(651)) / 1000.0)
+    .withColumn("signal_enabled", (F.pmod(F.hash("failure_id", F.lit("signal")), F.lit(1000)) / 1000.0) >= 0.15)
+    .withColumn("signal_intensity", F.lit(0.45) + F.pmod(F.hash("failure_id", F.lit("intensity")), F.lit(551)) / 1000.0)
     .withColumn("warning_start", F.expr("failure_timestamp - make_interval(0, 0, 0, warning_window_days)"))
 )
+
+imminent_profiles_df = (
+    imminent_simulation_df
+    .select(
+        "failure_id",
+        "machine_id",
+        "failure_type",
+        F.col("failure_date").cast("timestamp").alias("failure_timestamp"),
+        "warning_window_days",
+        "signal_enabled",
+        "signal_intensity",
+    )
+    .withColumn("warning_start", F.expr("failure_timestamp - make_interval(0, 0, 0, warning_window_days)"))
+)
+
+profiles_df = historical_profiles_df.unionByName(imminent_profiles_df)
+
 matches_df = (
     base_df.alias("t").join(F.broadcast(profiles_df).alias("f"),
         (F.col("t.machine_id") == F.col("f.machine_id")) & F.col("f.signal_enabled") &
         (F.col("t.telemetry_timestamp") >= F.col("f.warning_start")) & (F.col("t.telemetry_timestamp") < F.col("f.failure_timestamp")), "inner")
     .withColumn("hours_to_failure", (F.unix_timestamp("failure_timestamp") - F.unix_timestamp("telemetry_timestamp")) / 3600.0)
     .withColumn("progress", F.greatest(F.lit(0.0), F.least(F.lit(1.0), F.lit(1.0) - F.col("hours_to_failure") / (F.col("warning_window_days") * 24.0))))
-    .withColumn("variation", F.lit(0.65) + F.pmod(F.hash(F.col("t.telemetry_id"), F.col("f.failure_id")), F.lit(701)) / 1000.0)
-    .withColumn("strength", F.col("signal_intensity") * F.pow("progress", 1.4) * F.col("variation"))
+    .withColumn("variation", F.lit(0.75) + F.pmod(F.hash(F.col("t.telemetry_id"), F.col("f.failure_id")), F.lit(501)) / 1000.0)
+    .withColumn("strength", F.col("signal_intensity") * F.pow("progress", 1.35) * F.col("variation"))
     .groupBy(F.col("t.telemetry_id").alias("telemetry_id"))
     .agg(
-        F.max(F.when(F.col("failure_type").isin("OVERHEATING", "ELECTRICAL_FAILURE"), 5.0 * F.col("strength")).otherwise(0.8 * F.col("strength"))).alias("temp_effect"),
-        F.max(F.when(F.col("failure_type") == "BEARING_FAILURE", 2.2 * F.col("strength")).otherwise(0.35 * F.col("strength"))).alias("vib_effect"),
-        F.min(F.when(F.col("failure_type") == "PRESSURE_LOSS", -0.65 * F.col("strength")).otherwise(-0.08 * F.col("strength"))).alias("pressure_effect"),
-        F.max(4.0 * F.col("strength")).alias("power_effect"),
-        F.max(4.0 * F.col("strength")).alias("load_effect")
+        F.max(F.when(F.col("failure_type").isin("OVERHEATING", "ELECTRICAL_FAILURE"), 6.0 * F.col("strength")).otherwise(1.2 * F.col("strength"))).alias("temp_effect"),
+        F.max(F.when(F.col("failure_type") == "BEARING_FAILURE", 2.6 * F.col("strength")).otherwise(0.45 * F.col("strength"))).alias("vib_effect"),
+        F.min(F.when(F.col("failure_type") == "PRESSURE_LOSS", -0.80 * F.col("strength")).otherwise(-0.12 * F.col("strength"))).alias("pressure_effect"),
+        F.max(4.5 * F.col("strength")).alias("power_effect"),
+        F.max(5.0 * F.col("strength")).alias("load_effect")
     )
 )
 telemetry_df = (
@@ -189,6 +224,7 @@ telemetry_df = (
 
 master_ids = machine_master_df.select("machine_id")
 assert failure_events_df.join(master_ids, "machine_id", "left_anti").count() == 0
+assert failure_events_df.filter(F.col("failure_date") > F.lit(REFERENCE_DATE)).count() == 0
 assert maintenance_events_df.join(master_ids, "machine_id", "left_anti").count() == 0
 assert telemetry_df.join(master_ids, "machine_id", "left_anti").count() == 0
 assert telemetry_df.count() == EXPECTED_TELEMETRY_ROWS
