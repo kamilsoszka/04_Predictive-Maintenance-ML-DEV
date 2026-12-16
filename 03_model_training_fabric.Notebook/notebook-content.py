@@ -23,7 +23,7 @@
 # MARKDOWN ********************
 
 # # 03_model_training
-# 
+#
 # Chronological model training on full 7-day label horizon, regularized LightGBM,
 # validation-based threshold selection, and MLflow champion lifecycle management.
 
@@ -82,7 +82,10 @@ labeled_cutoff_date = (
     .first()["cutoff"]
 )
 labeled_df = feature_df.filter(F.col("feature_date") <= F.lit(labeled_cutoff_date))
-feature_dates = [r["feature_date"] for r in labeled_df.select("feature_date").distinct().orderBy("feature_date").collect()]
+feature_dates = [
+    r["feature_date"]
+    for r in labeled_df.select("feature_date").distinct().orderBy("feature_date").collect()
+]
 assert len(feature_dates) >= 30, "Insufficient dates for temporal model validation"
 
 train_count = int(len(feature_dates) * 0.70)
@@ -105,7 +108,12 @@ split_summary = split_df.groupBy("dataset_split").agg(
 )
 display(split_summary.orderBy("minimum_date"))
 
-(split_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable("gold_machine_features_split"))
+(
+    split_df.write.format("delta")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable("gold_machine_features_split")
+)
 
 # METADATA ********************
 
@@ -132,7 +140,10 @@ numeric_columns = [
     for name, dtype in split_df.dtypes
     if name not in excluded
     and name not in categorical_columns
-    and (dtype in {"tinyint", "smallint", "int", "bigint", "float", "double"} or dtype.startswith("decimal"))
+    and (
+        dtype in {"tinyint", "smallint", "int", "bigint", "float", "double"}
+        or dtype.startswith("decimal")
+    )
 ]
 feature_columns = categorical_columns + numeric_columns
 
@@ -150,18 +161,25 @@ validation_pdf = to_pandas("validation")
 test_pdf = to_pandas("test")
 
 X_train, y_train = train_pdf[feature_columns], train_pdf["failure_within_7d"].astype(int)
-X_validation, y_validation = validation_pdf[feature_columns], validation_pdf["failure_within_7d"].astype(int)
+X_validation, y_validation = (
+    validation_pdf[feature_columns],
+    validation_pdf["failure_within_7d"].astype(int),
+)
 X_test, y_test = test_pdf[feature_columns], test_pdf["failure_within_7d"].astype(int)
 
 numeric_preprocessor = Pipeline([("imputer", SimpleImputer(strategy="median"))])
-categorical_preprocessor = Pipeline([
-    ("imputer", SimpleImputer(strategy="most_frequent")),
-    ("encoder", OneHotEncoder(handle_unknown="ignore")),
-])
-preprocessor = ColumnTransformer([
-    ("numeric", numeric_preprocessor, numeric_columns),
-    ("categorical", categorical_preprocessor, categorical_columns),
-])
+categorical_preprocessor = Pipeline(
+    [
+        ("imputer", SimpleImputer(strategy="most_frequent")),
+        ("encoder", OneHotEncoder(handle_unknown="ignore")),
+    ]
+)
+preprocessor = ColumnTransformer(
+    [
+        ("numeric", numeric_preprocessor, numeric_columns),
+        ("categorical", categorical_preprocessor, categorical_columns),
+    ]
+)
 
 # METADATA ********************
 
@@ -171,6 +189,7 @@ preprocessor = ColumnTransformer([
 # META }
 
 # CELL ********************
+
 
 def calculate_metrics(y_true, probabilities, threshold):
     predictions = (probabilities >= threshold).astype(int)
@@ -197,49 +216,76 @@ def select_threshold(y_true, probabilities, minimum_precision):
     return max(eligible, key=lambda r: (r["f1"], r["recall"], r["threshold"])), pd.DataFrame(rows)
 
 
-baseline = Pipeline([
-    (
-        "preprocessor",
-        ColumnTransformer([
-            ("numeric", Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())]), numeric_columns),
-            ("categorical", categorical_preprocessor, categorical_columns),
-        ]),
-    ),
-    ("classifier", LogisticRegression(class_weight="balanced", max_iter=1000, random_state=RANDOM_STATE)),
-])
+baseline = Pipeline(
+    [
+        (
+            "preprocessor",
+            ColumnTransformer(
+                [
+                    (
+                        "numeric",
+                        Pipeline(
+                            [
+                                ("imputer", SimpleImputer(strategy="median")),
+                                ("scaler", StandardScaler()),
+                            ]
+                        ),
+                        numeric_columns,
+                    ),
+                    ("categorical", categorical_preprocessor, categorical_columns),
+                ]
+            ),
+        ),
+        (
+            "classifier",
+            LogisticRegression(class_weight="balanced", max_iter=1000, random_state=RANDOM_STATE),
+        ),
+    ]
+)
 baseline.fit(X_train, y_train)
 baseline_probabilities = baseline.predict_proba(X_validation)[:, 1]
 baseline_metrics = calculate_metrics(y_validation, baseline_probabilities, 0.50)
 
-champion_pipeline = Pipeline([
-    ("preprocessor", preprocessor),
-    (
-        "classifier",
-        LGBMClassifier(
-            objective="binary",
-            n_estimators=100,
-            learning_rate=0.03,
-            num_leaves=8,
-            max_depth=4,
-            min_child_samples=150,
-            subsample=0.75,
-            subsample_freq=1,
-            colsample_bytree=0.75,
-            reg_alpha=1.0,
-            reg_lambda=5.0,
-            class_weight="balanced",
-            random_state=RANDOM_STATE,
-            n_jobs=-1,
-            verbosity=-1,
+champion_pipeline = Pipeline(
+    [
+        ("preprocessor", preprocessor),
+        (
+            "classifier",
+            LGBMClassifier(
+                objective="binary",
+                n_estimators=100,
+                learning_rate=0.03,
+                num_leaves=8,
+                max_depth=4,
+                min_child_samples=150,
+                subsample=0.75,
+                subsample_freq=1,
+                colsample_bytree=0.75,
+                reg_alpha=1.0,
+                reg_lambda=5.0,
+                class_weight="balanced",
+                random_state=RANDOM_STATE,
+                n_jobs=-1,
+                verbosity=-1,
+            ),
         ),
-    ),
-])
+    ]
+)
 champion_pipeline.fit(X_train, y_train)
 validation_probabilities = champion_pipeline.predict_proba(X_validation)[:, 1]
-selected_policy, threshold_grid = select_threshold(y_validation, validation_probabilities, MINIMUM_PRECISION)
+selected_policy, threshold_grid = select_threshold(
+    y_validation, validation_probabilities, MINIMUM_PRECISION
+)
 SELECTED_THRESHOLD = selected_policy["threshold"]
 
-display(pd.DataFrame([{"model": "Logistic Regression", **baseline_metrics}, {"model": "LightGBM", **selected_policy}]))
+display(
+    pd.DataFrame(
+        [
+            {"model": "Logistic Regression", **baseline_metrics},
+            {"model": "LightGBM", **selected_policy},
+        ]
+    )
+)
 print(f"Selected threshold: {SELECTED_THRESHOLD:.6f}")
 print(f"Policy: maximize validation F1 with precision >= {MINIMUM_PRECISION:.2f}")
 
@@ -317,28 +363,49 @@ with mlflow.start_run(run_name="lightgbm_champion") as run:
 model_version = mlflow.register_model(model_info.model_uri, REGISTERED_MODEL_NAME)
 client = MlflowClient()
 
-# Demote any previously promoted champion versions before tagging the new champion.
+# Demote every prior version in the registry so exactly one champion exists.
+new_ver = str(model_version.version)
 for existing in client.search_model_versions(f"name = '{REGISTERED_MODEL_NAME}'"):
-    if (
-        str(existing.version) != str(model_version.version)
-        and (existing.tags or {}).get("deployment_status") == DEPLOYMENT_STATUS
-    ):
+    ex_ver = str(existing.version)
+    if ex_ver == new_ver:
+        continue
+    mv = client.get_model_version(REGISTERED_MODEL_NAME, ex_ver)
+    tags = mv.tags or {}
+    if tags.get("deployment_status") != ARCHIVED_STATUS:
+        if "deployment_status" in tags:
+            try:
+                client.delete_model_version_tag(REGISTERED_MODEL_NAME, ex_ver, "deployment_status")
+            except Exception as exc:
+                print(f"Warning deleting tag on v{ex_ver}: {exc}")
         client.set_model_version_tag(
-            REGISTERED_MODEL_NAME,
-            existing.version,
-            "deployment_status",
-            ARCHIVED_STATUS,
+            REGISTERED_MODEL_NAME, ex_ver, "deployment_status", ARCHIVED_STATUS
         )
 
-client.set_model_version_tag(REGISTERED_MODEL_NAME, model_version.version, "decision_threshold", str(SELECTED_THRESHOLD))
-client.set_model_version_tag(REGISTERED_MODEL_NAME, model_version.version, "threshold_policy", configuration["threshold_policy"])
+client.set_model_version_tag(
+    REGISTERED_MODEL_NAME, model_version.version, "decision_threshold", str(SELECTED_THRESHOLD)
+)
+client.set_model_version_tag(
+    REGISTERED_MODEL_NAME,
+    model_version.version,
+    "threshold_policy",
+    configuration["threshold_policy"],
+)
 client.set_model_version_tag(REGISTERED_MODEL_NAME, model_version.version, "run_id", run_id)
-client.set_model_version_tag(REGISTERED_MODEL_NAME, model_version.version, "deployment_status", DEPLOYMENT_STATUS)
+client.set_model_version_tag(
+    REGISTERED_MODEL_NAME, model_version.version, "deployment_status", DEPLOYMENT_STATUS
+)
 
 print(f"Registered model: {REGISTERED_MODEL_NAME}")
 print(f"Version: {model_version.version}")
 print(f"Deployment status: {DEPLOYMENT_STATUS}")
 print(f"Decision threshold: {SELECTED_THRESHOLD:.6f}")
+champions = [
+    str(v.version)
+    for v in client.search_model_versions(f"name = '{REGISTERED_MODEL_NAME}'")
+    if (v.tags or {}).get("deployment_status") == DEPLOYMENT_STATUS
+]
+print(f"Verified champions in registry: {champions}")
+assert champions == [new_ver], f"Expected only [{new_ver}] as champion, found {champions}"
 
 # METADATA ********************
 
