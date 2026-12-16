@@ -28,6 +28,9 @@ jobs:
           python-version: "3.12"
       - name: Run TMDL validator
         run: python src/pm_analytics/tmdl_validator.py
+      - name: Export TMDL model schema
+        run: python src/pm_analytics/tmdl_validator.py --export-schema tmp/model_schema.json
+
       - name: Run PBIR and Designer validator
         run: python src/pm_analytics/pbir_validator.py
       - name: Run repo hygiene tests
