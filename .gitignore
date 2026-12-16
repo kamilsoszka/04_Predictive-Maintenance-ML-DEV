@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Test & lint caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Secrets & local config
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# Spark & Jupyter temporary artifacts
+metastore_db/
+derby.log
+spark-warehouse/
+.ipynb_checkpoints/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+
+# Local diagnostic logs
+tmp/
