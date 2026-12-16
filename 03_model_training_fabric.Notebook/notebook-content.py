@@ -23,8 +23,7 @@
 # MARKDOWN ********************
 
 # # 03_model_training
-#
-# Chronological model training on full 7-day label horizon, regularized LightGBM,
+# # Chronological model training on full 7-day label horizon, regularized LightGBM,
 # validation-based threshold selection, and MLflow champion lifecycle management.
 
 # CELL ********************
