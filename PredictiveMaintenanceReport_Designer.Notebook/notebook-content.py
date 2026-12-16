@@ -9,6 +9,12 @@
 # META   "dependencies": {}
 # META }
 
+import logging
+
+logger = logging.getLogger(__name__)
+if not logger.handlers:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+
 # CELL ********************
 
 import base64
@@ -59,7 +65,7 @@ def wait_for_operation(response, request_headers):
         status_response.raise_for_status()
         status_data = status_response.json()
         operation_status = str(status_data.get("status", "")).lower()
-        print(f"Operation attempt {attempt + 1}: {operation_status}")
+        logger.info(f"Operation attempt {attempt + 1}: {operation_status}")
 
         if operation_status == "succeeded":
             return operation_id
@@ -177,7 +183,7 @@ def get_page_name(page_data):
     )
 
 
-print("Downloading the current report definition...")
+logger.info("Downloading the current report definition...")
 report_parts = download_definition()
 
 page_paths = sorted(
@@ -238,40 +244,40 @@ visuals.sort(
     )
 )
 
-print("\nPREDICTIVE MAINTENANCE REPORT AUDIT")
-print(f"Definition parts: {len(report_parts)}")
-print(f"Pages: {len(pages)}")
-print(f"Visuals: {len(visuals)}")
-print("Report updated: No")
+logger.info("\nPREDICTIVE MAINTENANCE REPORT AUDIT")
+logger.info(f"Definition parts: {len(report_parts)}")
+logger.info(f"Pages: {len(pages)}")
+logger.info(f"Visuals: {len(visuals)}")
+logger.info("Report updated: No")
 
-print("\nPAGES")
+logger.info("\nPAGES")
 for page in pages:
-    print(f"\nPage: {page['page_name']}")
-    print(f"ID: {page['page_id']}")
-    print(f"Size: {page['width']} x {page['height']}")
+    logger.info(f"\nPage: {page['page_name']}")
+    logger.info(f"ID: {page['page_id']}")
+    logger.info(f"Size: {page['width']} x {page['height']}")
 
-print("\nVISUALS")
+logger.info("\nVISUALS")
 for index, item in enumerate(visuals, start=1):
-    print(f"\nVISUAL {index}")
-    print(f"Title: {item['title']}")
-    print(f"ID: {item['visual_id']}")
-    print(f"Type: {item['visual_type']}")
-    print(f"Filters: {item['filter_count']}")
-    print(
+    logger.info(f"\nVISUAL {index}")
+    logger.info(f"Title: {item['title']}")
+    logger.info(f"ID: {item['visual_id']}")
+    logger.info(f"Type: {item['visual_type']}")
+    logger.info(f"Filters: {item['filter_count']}")
+    logger.info(
         "Position: "
         f"x={item['x']}, y={item['y']}, "
         f"width={item['width']}, height={item['height']}, "
         f"tabOrder={item['tab_order']}"
     )
-    print("Fields:")
+    logger.info("Fields:")
     if item["fields"]:
         for field in item["fields"]:
-            print(f"  - {field['role']}: {field['field']}")
+            logger.info(f"  - {field['role']}: {field['field']}")
     else:
-        print("  - No projection fields detected")
+        logger.info("  - No projection fields detected")
 
-print("\nAUDIT COMPLETED")
-print("Report updated: No")
+logger.info("\nAUDIT COMPLETED")
+logger.info("Report updated: No")
 
 
 # METADATA ********************
@@ -308,16 +314,16 @@ compact_audit = [
     for item in visuals
 ]
 
-print("COMPACT VISUAL AUDIT")
-print(
+logger.info("COMPACT VISUAL AUDIT")
+logger.info(
     json.dumps(
         compact_audit,
         indent=2,
         ensure_ascii=False
     )
 )
-print("AUDIT EXPORT COMPLETED")
-print("Report updated: No")
+logger.info("AUDIT EXPORT COMPLETED")
+logger.info("Report updated: No")
 
 # METADATA ********************
 
@@ -412,7 +418,7 @@ def wait_for_operation(response, request_headers):
         status_response.raise_for_status()
         status_data = status_response.json()
         status = str(status_data.get("status", "")).lower()
-        print(f"Operation attempt {attempt + 1}: {status}")
+        logger.info(f"Operation attempt {attempt + 1}: {status}")
 
         if status == "succeeded":
             return operation_id
@@ -536,7 +542,7 @@ def encode_definition(parts):
     }
 
 
-print("Downloading the current report definition...")
+logger.info("Downloading the current report definition...")
 original_parts = download_definition()
 modified_parts = copy.deepcopy(original_parts)
 modified_visual_paths = []
@@ -610,15 +616,15 @@ for visual_id, config in VISUAL_CONFIG.items():
 rollback_request_body = encode_definition(original_parts)
 update_request_body = encode_definition(modified_parts)
 
-print("\nPREDICTIVE MAINTENANCE REDESIGN VALIDATION PASSED")
-print("Visual definitions changed: 9")
-print("Filters preserved: Yes")
-print("Fields preserved: Yes")
-print("KPI row aligned: Yes")
-print("Table and risk chart balanced: 620 / 620")
-print("Risk chart type: clusteredBarChart")
-print("Semantic model changed: No")
-print("Rollback stored: rollback_request_body")
+logger.info("\nPREDICTIVE MAINTENANCE REDESIGN VALIDATION PASSED")
+logger.info("Visual definitions changed: 9")
+logger.info("Filters preserved: Yes")
+logger.info("Fields preserved: Yes")
+logger.info("KPI row aligned: Yes")
+logger.info("Table and risk chart balanced: 620 / 620")
+logger.info("Risk chart type: clusteredBarChart")
+logger.info("Semantic model changed: No")
+logger.info("Rollback stored: rollback_request_body")
 
 request_headers = get_headers()
 update_response = requests.post(
@@ -627,14 +633,14 @@ update_response = requests.post(
     json=update_request_body,
     timeout=180,
 )
-print(f"Initial update status: {update_response.status_code}")
+logger.info(f"Initial update status: {update_response.status_code}")
 wait_for_operation(update_response, request_headers)
 
-print("\nPREDICTIVE MAINTENANCE REDESIGN COMPLETED")
-print("Final status: Succeeded")
-print("Updated visuals: 9")
-print("Semantic model changed: No")
-print("Lakehouse required: No")
+logger.info("\nPREDICTIVE MAINTENANCE REDESIGN COMPLETED")
+logger.info("Final status: Succeeded")
+logger.info("Updated visuals: 9")
+logger.info("Semantic model changed: No")
+logger.info("Lakehouse required: No")
 
 
 # METADATA ********************
@@ -701,7 +707,7 @@ def wait_for_operation(response, request_headers):
         status_response.raise_for_status()
         status_data = status_response.json()
         status = str(status_data.get("status", "")).lower()
-        print(f"Operation attempt {attempt + 1}: {status}")
+        logger.info(f"Operation attempt {attempt + 1}: {status}")
 
         if status == "succeeded":
             return operation_id
@@ -760,24 +766,24 @@ def find_visual_path(parts, visual_id):
     return matches[0]
 
 
-print("Downloading the current report definition...")
+logger.info("Downloading the current report definition...")
 report_parts = download_definition()
 
-print("\nTOP ROW SOURCE DEFINITIONS")
-print("Report updated: No")
+logger.info("\nTOP ROW SOURCE DEFINITIONS")
+logger.info("Report updated: No")
 
 for visual_id, label in TARGET_VISUALS.items():
     path = find_visual_path(report_parts, visual_id)
     visual_data = json.loads(report_parts[path].decode("utf-8"))
-    print("\n" + "=" * 80)
-    print(f"LABEL: {label}")
-    print(f"VISUAL ID: {visual_id}")
-    print(f"PATH: {path}")
-    print("=" * 80)
-    print(json.dumps(visual_data, indent=2, ensure_ascii=False))
+    logger.info("\n" + "=" * 80)
+    logger.info(f"LABEL: {label}")
+    logger.info(f"VISUAL ID: {visual_id}")
+    logger.info(f"PATH: {path}")
+    logger.info("=" * 80)
+    logger.info(json.dumps(visual_data, indent=2, ensure_ascii=False))
 
-print("\nTOP ROW EXPORT COMPLETED")
-print("Report updated: No")
+logger.info("\nTOP ROW EXPORT COMPLETED")
+logger.info("Report updated: No")
 
 
 # METADATA ********************
@@ -878,7 +884,7 @@ def wait_for_operation(response, request_headers):
         status_response.raise_for_status()
         status_data = status_response.json()
         status = str(status_data.get("status", "")).lower()
-        print(f"Operation attempt {attempt + 1}: {status}")
+        logger.info(f"Operation attempt {attempt + 1}: {status}")
 
         if status == "succeeded":
             return operation_id
@@ -1051,7 +1057,7 @@ def encode_definition(parts):
     }
 
 
-print("Downloading the current report definition...")
+logger.info("Downloading the current report definition...")
 original_parts = download_definition()
 modified_parts = copy.deepcopy(original_parts)
 expected_paths = []
@@ -1137,17 +1143,17 @@ for visual_id in KPI_CARDS:
 rollback_request_body = encode_definition(original_parts)
 update_request_body = encode_definition(modified_parts)
 
-print("\nFILTER AND KPI FIX VALIDATION PASSED")
-print("Slicer dropdowns configured: 2")
-print("Slicer heights increased: Yes")
-print("KPI value font size: 28")
-print("KPI titles updated: 5")
-print("Table width: 430")
-print("Risk chart width: 810")
-print("Fields changed: No")
-print("Filters changed: No")
-print("Semantic model changed: No")
-print("Rollback stored: rollback_request_body")
+logger.info("\nFILTER AND KPI FIX VALIDATION PASSED")
+logger.info("Slicer dropdowns configured: 2")
+logger.info("Slicer heights increased: Yes")
+logger.info("KPI value font size: 28")
+logger.info("KPI titles updated: 5")
+logger.info("Table width: 430")
+logger.info("Risk chart width: 810")
+logger.info("Fields changed: No")
+logger.info("Filters changed: No")
+logger.info("Semantic model changed: No")
+logger.info("Rollback stored: rollback_request_body")
 
 request_headers = get_headers()
 update_response = requests.post(
@@ -1156,14 +1162,14 @@ update_response = requests.post(
     json=update_request_body,
     timeout=180,
 )
-print(f"Initial update status: {update_response.status_code}")
+logger.info(f"Initial update status: {update_response.status_code}")
 wait_for_operation(update_response, request_headers)
 
-print("\nFILTERS KPI AND LAYOUT FIX COMPLETED")
-print("Final status: Succeeded")
-print("Updated visuals: 9")
-print("Semantic model changed: No")
-print("Lakehouse required: No")
+logger.info("\nFILTERS KPI AND LAYOUT FIX COMPLETED")
+logger.info("Final status: Succeeded")
+logger.info("Updated visuals: 9")
+logger.info("Semantic model changed: No")
+logger.info("Lakehouse required: No")
 
 
 # METADATA ********************

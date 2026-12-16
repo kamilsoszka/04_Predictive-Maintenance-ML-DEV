@@ -3,11 +3,11 @@ table gold_maintenance_risk_current
 	sourceLineageTag: [dbo].[gold_maintenance_risk_current]
 
 	measure 'Model Alert Rate' =
-			
+
 			DIVIDE(
-			    SUM(gold_maintenance_risk_current[model_alert]),
-			    DISTINCTCOUNT(gold_maintenance_risk_current[machine_id]),
-			    0
+				SUM(gold_maintenance_risk_current[model_alert]),
+				DISTINCTCOUNT(gold_maintenance_risk_current[machine_id]),
+				0
 			)
 		lineageTag: 0bb2e65d-f1f3-452c-8ea9-6d378dc4be84
 
@@ -15,26 +15,25 @@ table gold_maintenance_risk_current
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
-	measure 'High Risk Machines Current' = ```
-			
+	measure 'High Risk Machines Current' =
+
 			CALCULATE(
-			    DISTINCTCOUNT(
-			        gold_maintenance_risk_current[machine_id]
-			    ),
-			    gold_maintenance_risk_current[risk_level] = "HIGH"
-			        || gold_maintenance_risk_current[risk_level] = "CRITICAL"
+				DISTINCTCOUNT(
+					gold_maintenance_risk_current[machine_id]
+				),
+				gold_maintenance_risk_current[risk_level] = "HIGH"
+					|| gold_maintenance_risk_current[risk_level] = "CRITICAL"
 			)
-			
-			```
+
 		formatString: 0
 		lineageTag: 5ad2b8a1-c1ba-4b4b-a2a1-b3e795d2e4c3
 
 		changedProperty = Name
 
 	measure 'Total Machines Current' =
-			
+
 			DISTINCTCOUNT(
-			    gold_maintenance_risk_current[machine_id]
+				gold_maintenance_risk_current[machine_id]
 			)
 		formatString: 0
 		lineageTag: 343d020e-94fc-4220-97c5-bb0ee4d9d27c
@@ -366,4 +365,5 @@ table gold_maintenance_risk_current
 			entityName: gold_maintenance_risk_current
 			schemaName: dbo
 			expressionSource: 'DirectLake - lh_predictive_maintenance'
+
 

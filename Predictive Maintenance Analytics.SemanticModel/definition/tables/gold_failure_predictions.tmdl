@@ -3,7 +3,7 @@ table gold_failure_predictions
 	sourceLineageTag: [dbo].[gold_failure_predictions]
 
 	measure 'Total Machines' =
-			
+
 			DISTINCTCOUNT(gold_failure_predictions[machine_id])
 		formatString: 0
 		lineageTag: f9c88138-802b-4f29-a543-46d907153392
@@ -11,10 +11,10 @@ table gold_failure_predictions
 		changedProperty = Name
 
 	measure 'Predicted Failures' =
-			
+
 			CALCULATE(
-			    DISTINCTCOUNT(gold_failure_predictions[machine_id]),
-			    gold_failure_predictions[predicted_failure_7d] = 1
+				DISTINCTCOUNT(gold_failure_predictions[machine_id]),
+				gold_failure_predictions[predicted_failure_7d] = 1
 			)
 		formatString: 0
 		lineageTag: d7ec1346-a893-4e6f-8089-e8320231c33d
@@ -22,7 +22,7 @@ table gold_failure_predictions
 		changedProperty = Name
 
 	measure 'Average Failure Probability' =
-			
+
 			AVERAGE(gold_failure_predictions[failure_probability])
 		lineageTag: 704424a9-1a84-466a-a199-6b40ea9fb7fd
 
@@ -31,10 +31,10 @@ table gold_failure_predictions
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'High Risk Machines' =
-			
+
 			CALCULATE(
-			    DISTINCTCOUNT(gold_failure_predictions[machine_id]),
-			    gold_failure_predictions[risk_level] = "HIGH"
+				DISTINCTCOUNT(gold_failure_predictions[machine_id]),
+				gold_failure_predictions[risk_level] = "HIGH"
 			)
 		formatString: 0
 		lineageTag: 52ae3920-7768-4d3c-b6db-d6323a587249
@@ -42,11 +42,11 @@ table gold_failure_predictions
 		changedProperty = Name
 
 	measure 'Predicted Failure Rate' =
-			
+
 			DIVIDE(
-			    [Predicted Failures],
-			    [Total Machines],
-			    0
+				[Predicted Failures],
+				[Total Machines],
+				0
 			)
 		lineageTag: cbf63206-38d2-4d8e-9c8d-150bc2f97164
 
@@ -55,11 +55,11 @@ table gold_failure_predictions
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'High Risk Rate' =
-			
+
 			DIVIDE(
-			    [High Risk Machines],
-			    [Total Machines],
-			    0
+				[High Risk Machines],
+				[Total Machines],
+				0
 			)
 		lineageTag: 3b846e68-6ded-4c91-bae4-0304f45e1942
 
@@ -161,4 +161,5 @@ table gold_failure_predictions
 			entityName: gold_failure_predictions
 			schemaName: dbo
 			expressionSource: 'DirectLake - lh_predictive_maintenance'
+
 

@@ -53,3 +53,11 @@ Thumbs.db
 
 # Local diagnostic logs
 tmp/
+
+# Local validation / Fabric backup artifacts
+.tmdl_backup/
+.pbir_backup/
+.hygiene_backup/
+.notebook_backup/
+*.pyc
+.venv*/
