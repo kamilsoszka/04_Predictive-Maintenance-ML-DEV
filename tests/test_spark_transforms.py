@@ -238,25 +238,18 @@ def test_build_current_risk_snapshot_selects_latest_champion_only(spark: SparkSe
                 0.0,
             )
         ],
-        [
-            "machine_id",
-            "feature_date",
-            "temperature_avg",
-            "temperature_max",
-            "vibration_avg",
-            "vibration_max",
-            "pressure_avg",
-            "pressure_min",
-            "power_consumption_avg",
-            "power_consumption_max",
-            "load_avg",
-            "load_max",
-            "has_maintenance_history",
-            "days_since_last_maintenance",
-            "maintenance_count_30d",
-            "maintenance_duration_hours_30d",
-            "maintenance_cost_30d",
-        ],
+        schema=(
+            "machine_id STRING, feature_date DATE, "
+            "temperature_avg DOUBLE, temperature_max DOUBLE, "
+            "vibration_avg DOUBLE, vibration_max DOUBLE, "
+            "pressure_avg DOUBLE, pressure_min DOUBLE, "
+            "power_consumption_avg DOUBLE, power_consumption_max DOUBLE, "
+            "load_avg DOUBLE, load_max DOUBLE, "
+            "has_maintenance_history INT, days_since_last_maintenance INT, "
+            "maintenance_count_30d INT, "
+            "maintenance_duration_hours_30d DOUBLE, "
+            "maintenance_cost_30d DOUBLE"
+        ),
     )
     machines_df = spark.createDataFrame(
         [("M0001", "CNC", "NordTech", "Warsaw")],
