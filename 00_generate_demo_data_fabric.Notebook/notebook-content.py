@@ -58,7 +58,7 @@ print(f"Expected telemetry rows: {EXPECTED_TELEMETRY_ROWS:,}")
 # CELL ********************
 
 machine_master_df = (
-    spark.range(1, MACHINE_COUNT + 1)
+    spark.range(1, MACHINE_COUNT + 1)  # noqa: F821
     .withColumn("machine_id", F.format_string("M%04d", F.col("id")))
     .withColumn(
         "machine_type",
@@ -103,7 +103,7 @@ assert machine_master_df.select("machine_id").distinct().count() == MACHINE_COUN
 # CELL ********************
 
 failure_events_df = (
-    spark.range(1, 151)
+    spark.range(1, 151)  # noqa: F821
     .withColumn("failure_id", F.format_string("F%05d", F.col("id")))
     .withColumn("machine_number", (F.pmod(F.col("id") * 37, F.lit(MACHINE_COUNT)) + 1).cast("long"))
     .withColumn("machine_id", F.format_string("M%04d", F.col("machine_number")))
@@ -149,7 +149,7 @@ failure_events_df = (
 # Imminent horizon signals simulate ongoing physical degradation on the latest snapshot day
 # without leaking future failure rows into bronze_failure_events.
 imminent_simulation_df = (
-    spark.range(1, 7)
+    spark.range(1, 7)  # noqa: F821
     .withColumn("failure_id", F.format_string("SIM_F%03d", F.col("id")))
     .withColumn("machine_number", (F.pmod(F.col("id") * 17, F.lit(MACHINE_COUNT)) + 1).cast("long"))
     .withColumn("machine_id", F.format_string("M%04d", F.col("machine_number")))
@@ -188,7 +188,7 @@ imminent_simulation_df = (
 )
 
 maintenance_events_df = (
-    spark.range(1, 301)
+    spark.range(1, 301)  # noqa: F821
     .withColumn("maintenance_id", F.format_string("MN%05d", F.col("id")))
     .withColumn("machine_number", (F.pmod(F.col("id") * 43, F.lit(MACHINE_COUNT)) + 1).cast("long"))
     .withColumn("machine_id", F.format_string("M%04d", F.col("machine_number")))
@@ -250,11 +250,11 @@ maintenance_events_df = (
 
 start_timestamp = REFERENCE_TIMESTAMP - timedelta(days=HISTORY_DAYS)
 timestamps_df = (
-    spark.range(0, INTERVAL_COUNT)
+    spark.range(0, INTERVAL_COUNT)  # noqa: F821
     .withColumn(
         "telemetry_timestamp",
         F.expr(
-            f"timestamp'{start_timestamp:%Y-%m-%d %H:%M:%S}' + INTERVAL {TELEMETRY_INTERVAL_MINUTES} MINUTES * id"
+            f"timestamp'{start_timestamp:%Y-%m-%d %H:%M:%S}' + INTERVAL {TELEMETRY_INTERVAL_MINUTES} MINUTES * id"  # noqa: E501
         ),
     )
     .select("telemetry_timestamp")
@@ -516,7 +516,7 @@ for table_name, df in {
         .option("overwriteSchema", "true")
         .saveAsTable(table_name)
     )
-    print(f"Saved {table_name}: {spark.table(table_name).count():,} rows")
+    print(f"Saved {table_name}: {spark.table(table_name).count():,} rows")  # noqa: F821
 
 # METADATA ********************
 

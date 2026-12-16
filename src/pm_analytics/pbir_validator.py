@@ -341,7 +341,7 @@ def main(argv: list[str] | None = None) -> int:
     for f in findings:
         print(f.format())
     print(
-        f"PBIR_VALIDATOR: pages={stats['pages']} visuals={stats['visuals']} refs={stats['refs']} errors={len(errors)} warnings={len(warnings)}"
+        f"PBIR_VALIDATOR: pages={stats['pages']} visuals={stats['visuals']} refs={stats['refs']} errors={len(errors)} warnings={len(warnings)}"  # noqa: E501
     )
     return 1 if (errors or (args.strict and warnings)) else 0
 

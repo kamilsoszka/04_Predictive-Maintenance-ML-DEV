@@ -24,17 +24,17 @@
 
 # # 02_feature_engineering_fabric
 #
-# Leakage-aware daily feature engineering with completeness diagnostics, NULL-preserving maintenance recency, seven-day targets, and trend/deviation features.
+# Leakage-aware daily feature engineering with completeness diagnostics, NULL-preserving maintenance recency, seven-day targets, and trend/deviation features.  # noqa: E501
 
 # CELL ********************
 
 from pyspark.sql import Window
 from pyspark.sql import functions as F
 
-telemetry = spark.table("silver_machine_telemetry")
-maintenance = spark.table("silver_maintenance_events")
-failures = spark.table("silver_failure_events")
-machines = spark.table("silver_machine_master")
+telemetry = spark.table("silver_machine_telemetry")  # noqa: F821
+maintenance = spark.table("silver_maintenance_events")  # noqa: F821
+failures = spark.table("silver_failure_events")  # noqa: F821
+machines = spark.table("silver_machine_master")  # noqa: F821
 EXPECTED_SAMPLES_PER_DAY = 96
 
 # METADATA ********************
@@ -218,13 +218,13 @@ assert (
     .option("overwriteSchema", "true")
     .saveAsTable("gold_machine_features_daily")
 )
-summary = spark.table("gold_machine_features_daily").agg(
+summary = spark.table("gold_machine_features_daily").agg(  # noqa: F821
     F.count("*").alias("row_count"),
     F.countDistinct("machine_id").alias("machine_count"),
     F.sum("failure_within_7d").alias("positive_rows"),
     F.avg(F.col("failure_within_7d").cast("double")).alias("positive_rate"),
 )
-display(summary)
+display(summary)  # noqa: F821
 
 # METADATA ********************
 

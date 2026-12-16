@@ -24,7 +24,7 @@
 
 # # 05_reporting_layer
 #
-# Builds the current champion reporting snapshot and Gold dimension tables while keeping risk tiers separate from binary alerts.
+# Builds the current champion reporting snapshot and Gold dimension tables while keeping risk tiers separate from binary alerts.  # noqa: E501
 
 # CELL ********************
 
@@ -45,9 +45,9 @@ CURRENT_TABLE = "gold_maintenance_risk_current"
 
 # CELL ********************
 
-history_df = spark.table(PREDICTION_HISTORY_TABLE).filter(F.col("deployment_status") == "champion")
-features_df = spark.table(FEATURE_TABLE)
-machines_df = spark.table(MACHINE_TABLE)
+history_df = spark.table(PREDICTION_HISTORY_TABLE).filter(F.col("deployment_status") == "champion")  # noqa: F821
+features_df = spark.table(FEATURE_TABLE)  # noqa: F821
+machines_df = spark.table(MACHINE_TABLE)  # noqa: F821
 
 latest_prediction_window = Window.partitionBy("machine_id").orderBy(
     F.col("feature_date").desc(),
@@ -138,8 +138,8 @@ assert (
     sum(row[f"{level}_risk_count"] for level in ["low", "medium", "high", "critical"])
     == row["row_count"]
 )
-display(summary)
-display(report_df.orderBy("inspection_priority", F.desc("failure_probability")).limit(20))
+display(summary)  # noqa: F821
+display(report_df.orderBy("inspection_priority", F.desc("failure_probability")).limit(20))  # noqa: F821
 
 # METADATA ********************
 
@@ -157,7 +157,7 @@ display(report_df.orderBy("inspection_priority", F.desc("failure_probability")).
     .saveAsTable(CURRENT_TABLE)
 )
 
-saved = spark.table(CURRENT_TABLE)
+saved = spark.table(CURRENT_TABLE)  # noqa: F821
 assert saved.count() == report_df.count()
 print(f"Saved current snapshot: {CURRENT_TABLE}")
 print("Prediction history remains available in gold_failure_predictions_history")
@@ -193,7 +193,7 @@ date_bounds = features_df.agg(
 ).first()
 
 dim_date_df = (
-    spark.range(1)
+    spark.range(1)  # noqa: F821
     .select(
         F.explode(
             F.sequence(

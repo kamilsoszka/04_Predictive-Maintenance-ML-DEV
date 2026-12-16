@@ -238,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
         export_model_schema(summary, args.export_schema)
         print(f"Exported TMDL schema: {args.export_schema}")
     print(
-        f"TMDL_VALIDATOR: tables={len(summary.tables)} relationships={len(summary.relationships)} errors={len(errors)} warnings={len(warnings)}"
+        f"TMDL_VALIDATOR: tables={len(summary.tables)} relationships={len(summary.relationships)} errors={len(errors)} warnings={len(warnings)}"  # noqa: E501
     )
     return 1 if (errors or (args.strict and warnings)) else 0
 

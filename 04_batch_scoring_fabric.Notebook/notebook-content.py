@@ -25,7 +25,7 @@
 # # 04_batch_scoring
 #
 # Loads the approved Champion model and its version-bound threshold, validates feature freshness,
-# scores the exact 28-day backtest window, and maintains a strict idempotent 2,800-row history table.
+# scores the exact 28-day backtest window, and maintains a strict idempotent 2,800-row history table.  # noqa: E501
 
 # CELL ********************
 
@@ -88,19 +88,19 @@ print(f"Version-bound threshold: {DECISION_THRESHOLD:.6f}")
 
 # CELL ********************
 
-feature_df = spark.table(FEATURE_TABLE)
+feature_df = spark.table(FEATURE_TABLE)  # noqa: F821
 latest_date = feature_df.agg(F.max("feature_date").alias("latest_date")).first()["latest_date"]
 assert latest_date is not None
 ref_expr = F.to_date(F.lit(REFERENCE_DATE)) if REFERENCE_DATE else F.current_date()
 age_days = (
-    spark.range(1)
+    spark.range(1)  # noqa: F821
     .select(F.datediff(ref_expr, F.lit(latest_date)).alias("age_days"))
     .first()["age_days"]
 )
 assert 0 <= age_days <= MAX_FEATURE_AGE_DAYS, f"Stale feature data: {age_days} days old"
 
 window_start_date = (
-    spark.range(1)
+    spark.range(1)  # noqa: F821
     .select(F.date_sub(F.lit(latest_date), BACKTEST_DAYS - 1).alias("start_date"))
     .first()["start_date"]
 )
@@ -161,9 +161,9 @@ schema = T.StructType(
         T.StructField("prediction_timestamp_utc", T.TimestampType(), False),
     ]
 )
-predictions_df = spark.createDataFrame(pdf, schema=schema)
+predictions_df = spark.createDataFrame(pdf, schema=schema)  # noqa: F821
 assert predictions_df.filter(F.col("failure_probability").isNull()).count() == 0
-display(predictions_df.orderBy(F.desc("failure_probability")).limit(10))
+display(predictions_df.orderBy(F.desc("failure_probability")).limit(10))  # noqa: F821
 
 # METADATA ********************
 
@@ -174,10 +174,10 @@ display(predictions_df.orderBy(F.desc("failure_probability")).limit(10))
 
 # CELL ********************
 
-if not spark.catalog.tableExists(PREDICTION_HISTORY_TABLE):
+if not spark.catalog.tableExists(PREDICTION_HISTORY_TABLE):  # noqa: F821
     predictions_df.write.format("delta").mode("overwrite").saveAsTable(PREDICTION_HISTORY_TABLE)
 else:
-    target = DeltaTable.forName(spark, PREDICTION_HISTORY_TABLE)
+    target = DeltaTable.forName(spark, PREDICTION_HISTORY_TABLE)  # noqa: F821
     condition = """
         target.machine_id = source.machine_id AND
         target.feature_date = source.feature_date AND
@@ -201,7 +201,7 @@ else:
         | (F.col("decision_threshold") != F.lit(DECISION_THRESHOLD))
     )
 
-saved = spark.table(PREDICTION_HISTORY_TABLE)
+saved = spark.table(PREDICTION_HISTORY_TABLE)  # noqa: F821
 expected_rows = BACKTEST_DAYS * machine_count
 assert saved.count() == expected_rows, (
     f"Expected {expected_rows} backtest rows, found {saved.count()}"
@@ -209,10 +209,10 @@ assert saved.count() == expected_rows, (
 latest_saved = saved.filter(F.col("feature_date") == F.lit(latest_date))
 print(f"History table: {PREDICTION_HISTORY_TABLE}")
 print(
-    f"Backtest ({window_start_date}..{latest_date}) rows: {saved.count()}, alerts: {saved.agg(F.sum('model_alert')).first()[0]}"
+    f"Backtest ({window_start_date}..{latest_date}) rows: {saved.count()}, alerts: {saved.agg(F.sum('model_alert')).first()[0]}"  # noqa: E501
 )
 print(
-    f"Latest day ({latest_date}) machines: {latest_saved.count()}, alerts: {latest_saved.agg(F.sum('model_alert')).first()[0]}"
+    f"Latest day ({latest_date}) machines: {latest_saved.count()}, alerts: {latest_saved.agg(F.sum('model_alert')).first()[0]}"  # noqa: E501
 )
 
 # METADATA ********************

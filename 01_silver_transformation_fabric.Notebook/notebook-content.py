@@ -24,7 +24,7 @@
 
 # # 01_silver_transformation_fabric
 #
-# Contract-driven Bronze-to-Silver standardization with explicit DQ metrics, quarantine tables, category validation, and orphan rejection.
+# Contract-driven Bronze-to-Silver standardization with explicit DQ metrics, quarantine tables, category validation, and orphan rejection.  # noqa: E501
 
 # CELL ********************
 
@@ -44,7 +44,7 @@ BRONZE_TABLES = (
     "bronze_machine_telemetry",
 )
 for name in BRONZE_TABLES:
-    row_count = spark.table(name).count()
+    row_count = spark.table(name).count()  # noqa: F821
     assert row_count > 0, f"{name} must not be empty"
     print(f"Source {name}: {row_count:,} rows")
 
@@ -83,10 +83,10 @@ def build_dq_record(table_name, total_rows, quarantined_rows, run_ts):
     )
 
 
-bronze_master = spark.table("bronze_machine_master")
-bronze_failures = spark.table("bronze_failure_events")
-bronze_maintenance = spark.table("bronze_maintenance_events")
-bronze_telemetry = spark.table("bronze_machine_telemetry")
+bronze_master = spark.table("bronze_machine_master")  # noqa: F821
+bronze_failures = spark.table("bronze_failure_events")  # noqa: F821
+bronze_maintenance = spark.table("bronze_maintenance_events")  # noqa: F821
+bronze_telemetry = spark.table("bronze_machine_telemetry")  # noqa: F821
 
 # METADATA ********************
 
@@ -276,9 +276,9 @@ dq_schema = T.StructType(
         T.StructField("dq_passed", T.BooleanType(), False),
     ]
 )
-dq_metrics_df = spark.createDataFrame(dq_rows, schema=dq_schema)
+dq_metrics_df = spark.createDataFrame(dq_rows, schema=dq_schema)  # noqa: F821
 assert dq_metrics_df.filter(~F.col("dq_passed")).count() == 0, "Silver DQ gate failed"
-display(dq_metrics_df)
+display(dq_metrics_df)  # noqa: F821
 
 # METADATA ********************
 
@@ -299,7 +299,7 @@ tables = {
 }
 for name, df in tables.items():
     (df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(name))
-    print(f"Saved {name}: {spark.table(name).count():,} rows")
+    print(f"Saved {name}: {spark.table(name).count():,} rows")  # noqa: F821
 
 # METADATA ********************
 

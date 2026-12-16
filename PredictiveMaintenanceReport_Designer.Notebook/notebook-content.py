@@ -19,11 +19,11 @@ if not logger.handlers:
 
 # CELL ********************
 
-import base64
-import json
-import time
+import base64  # noqa: E402
+import json  # noqa: E402
+import time  # noqa: E402
 
-import requests
+import requests  # noqa: E402
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
 REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
@@ -32,7 +32,7 @@ GET_DEFINITION_URL = f"{API_BASE_URL}/workspaces/{WORKSPACE_ID}/reports/{REPORT_
 
 
 def get_headers():
-    token = notebookutils.credentials.getToken("pbi")
+    token = notebookutils.credentials.getToken("pbi")  # noqa: F821
     return {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
@@ -265,7 +265,7 @@ logger.info("Report updated: No")
 
 # CELL ********************
 
-import json
+import json  # noqa: E402
 
 if "visuals" not in globals():
     raise RuntimeError("Run the complete report audit cell first.")
@@ -302,8 +302,8 @@ logger.info("Report updated: No")
 
 # CELL ********************
 
-import copy
-import json
+import copy  # noqa: E402
+import json  # noqa: E402
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
 REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
@@ -352,15 +352,15 @@ VISUAL_CONFIG = {
 }
 
 
-def get_headers():
-    token = notebookutils.credentials.getToken("pbi")
+def get_headers():  # noqa: F811
+    token = notebookutils.credentials.getToken("pbi")  # noqa: F821
     return {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
     }
 
 
-def wait_for_operation(response, request_headers):
+def wait_for_operation(response, request_headers):  # noqa: F811
     if response.status_code == 200:
         return None
     if response.status_code != 202:
@@ -603,9 +603,9 @@ logger.info("Lakehouse required: No")
 
 # CELL ********************
 
-import json
+import json  # noqa: E402
 
-import requests
+import requests  # noqa: E402
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
 REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
@@ -624,7 +624,7 @@ TARGET_VISUALS = {
 
 
 def get_headers():
-    token = notebookutils.credentials.getToken("pbi")
+    token = notebookutils.credentials.getToken("pbi")  # noqa: F821
     return {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
@@ -741,10 +741,10 @@ logger.info("Report updated: No")
 
 # CELL ********************
 
-import copy
-import json
+import copy  # noqa: E402
+import json  # noqa: E402
 
-import requests
+import requests  # noqa: E402
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
 REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
@@ -799,7 +799,7 @@ LOWER_VISUALS = {
 
 
 def get_headers():
-    token = notebookutils.credentials.getToken("pbi")
+    token = notebookutils.credentials.getToken("pbi")  # noqa: F821
     return {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
@@ -881,7 +881,7 @@ def find_visual_path(parts, visual_id):
     return matches[0]
 
 
-def literal(value):
+def literal(value):  # noqa: F811
     return {"expr": {"Literal": {"Value": value}}}
 
 

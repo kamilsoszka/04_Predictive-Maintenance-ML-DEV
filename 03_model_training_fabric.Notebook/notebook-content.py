@@ -70,13 +70,13 @@ FEATURE_TABLE = "gold_machine_features_daily"
 
 # CELL ********************
 
-feature_df = spark.table(FEATURE_TABLE)
+feature_df = spark.table(FEATURE_TABLE)  # noqa: F821
 max_feature_date = feature_df.agg(F.max("feature_date").alias("max_date")).first()["max_date"]
 assert max_feature_date is not None
 
 # Exclude the trailing 7-day right-censored horizon where future failures cannot yet be observed.
 labeled_cutoff_date = (
-    spark.range(1)
+    spark.range(1)  # noqa: F821
     .select(F.date_sub(F.lit(max_feature_date), TARGET_HORIZON_DAYS).alias("cutoff"))
     .first()["cutoff"]
 )
@@ -105,7 +105,7 @@ split_summary = split_df.groupBy("dataset_split").agg(
     F.max("feature_date").alias("maximum_date"),
     F.sum("failure_within_7d").alias("positive_rows"),
 )
-display(split_summary.orderBy("minimum_date"))
+display(split_summary.orderBy("minimum_date"))  # noqa: F821
 
 (
     split_df.write.format("delta")
@@ -123,7 +123,7 @@ display(split_summary.orderBy("minimum_date"))
 
 # CELL ********************
 
-# Exclude identifiers, target, split column, constant sample count, and machine_age_days (entity proxy).
+# Exclude identifiers, target, split column, constant sample count, and machine_age_days (entity proxy).  # noqa: E501
 excluded = {
     "machine_id",
     "feature_date",
@@ -277,7 +277,7 @@ selected_policy, threshold_grid = select_threshold(
 )
 SELECTED_THRESHOLD = selected_policy["threshold"]
 
-display(
+display(  # noqa: F821
     pd.DataFrame(
         [
             {"model": "Logistic Regression", **baseline_metrics},
@@ -300,7 +300,7 @@ print(f"Policy: maximize validation F1 with precision >= {MINIMUM_PRECISION:.2f}
 # Evaluate the untouched test set exactly once.
 test_probabilities = champion_pipeline.predict_proba(X_test)[:, 1]
 test_metrics = calculate_metrics(y_test, test_probabilities, SELECTED_THRESHOLD)
-display(pd.DataFrame([{"dataset": "test", **test_metrics}]))
+display(pd.DataFrame([{"dataset": "test", **test_metrics}]))  # noqa: F821
 
 train_probabilities = champion_pipeline.predict_proba(X_train)[:, 1]
 train_roc_auc = float(roc_auc_score(y_train, train_probabilities))
