@@ -9,30 +9,24 @@
 # META   "dependencies": {}
 # META }
 
-import logging
-
-logger = logging.getLogger(__name__)
-if not logger.handlers:
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-    )
-
 # CELL ********************
 
-import base64  # noqa: E402
-import json  # noqa: E402
-import time  # noqa: E402
-
-import requests  # noqa: E402
+import base64
+import json
+import time
+import requests
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
 REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
 API_BASE_URL = "https://api.fabric.microsoft.com/v1"
-GET_DEFINITION_URL = f"{API_BASE_URL}/workspaces/{WORKSPACE_ID}/reports/{REPORT_ID}/getDefinition"
+GET_DEFINITION_URL = (
+    f"{API_BASE_URL}/workspaces/{WORKSPACE_ID}"
+    f"/reports/{REPORT_ID}/getDefinition"
+)
 
 
 def get_headers():
-    token = notebookutils.credentials.getToken("pbi")  # noqa: F821
+    token = notebookutils.credentials.getToken("pbi")
     return {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
@@ -41,7 +35,9 @@ def get_headers():
 
 def wait_for_operation(response, request_headers):
     if response.status_code != 202:
-        raise RuntimeError(f"Unexpected HTTP status: {response.status_code}\n{response.text}")
+        raise RuntimeError(
+            f"Unexpected HTTP status: {response.status_code}\n{response.text}"
+        )
 
     operation_id = response.headers.get("x-ms-operation-id")
     operation_url = response.headers.get("Location")
@@ -63,7 +59,7 @@ def wait_for_operation(response, request_headers):
         status_response.raise_for_status()
         status_data = status_response.json()
         operation_status = str(status_data.get("status", "")).lower()
-        logger.info(f"Operation attempt {attempt + 1}: {operation_status}")
+        print(f"Operation attempt {attempt + 1}: {operation_status}")
 
         if operation_status == "succeeded":
             return operation_id
@@ -141,7 +137,11 @@ def find_literals(value):
 
 
 def get_title(visual_data):
-    title_objects = visual_data.get("visual", {}).get("visualContainerObjects", {}).get("title", [])
+    title_objects = (
+        visual_data.get("visual", {})
+        .get("visualContainerObjects", {})
+        .get("title", [])
+    )
     for title_object in title_objects:
         text_property = title_object.get("properties", {}).get("text", {})
         literals = find_literals(text_property)
@@ -151,7 +151,11 @@ def get_title(visual_data):
 
 
 def get_projection_fields(visual_data):
-    query_state = visual_data.get("visual", {}).get("query", {}).get("queryState", {})
+    query_state = (
+        visual_data.get("visual", {})
+        .get("query", {})
+        .get("queryState", {})
+    )
     fields = []
     for role_name, role_data in query_state.items():
         for projection in role_data.get("projections", []):
@@ -166,15 +170,27 @@ def get_projection_fields(visual_data):
 
 
 def get_page_name(page_data):
-    return page_data.get("displayName") or page_data.get("name") or "(unknown page)"
+    return (
+        page_data.get("displayName")
+        or page_data.get("name")
+        or "(unknown page)"
+    )
 
 
-logger.info("Downloading the current report definition...")
+print("Downloading the current report definition...")
 report_parts = download_definition()
 
-page_paths = sorted(path for path in report_parts if path.lower().endswith("/page.json"))
+page_paths = sorted(
+    path
+    for path in report_parts
+    if path.lower().endswith("/page.json")
+)
 
-visual_paths = sorted(path for path in report_parts if path.lower().endswith("/visual.json"))
+visual_paths = sorted(
+    path
+    for path in report_parts
+    if path.lower().endswith("/visual.json")
+)
 
 pages = []
 for path in page_paths:
@@ -201,7 +217,9 @@ for path in visual_paths:
             "visual_id": visual_data.get("name", ""),
             "title": get_title(visual_data),
             "visual_type": visual.get("visualType", "unknown"),
-            "filter_count": len(visual_data.get("filterConfig", {}).get("filters", [])),
+            "filter_count": len(
+                visual_data.get("filterConfig", {}).get("filters", [])
+            ),
             "x": position.get("x"),
             "y": position.get("y"),
             "width": position.get("width"),
@@ -220,40 +238,40 @@ visuals.sort(
     )
 )
 
-logger.info("\nPREDICTIVE MAINTENANCE REPORT AUDIT")
-logger.info(f"Definition parts: {len(report_parts)}")
-logger.info(f"Pages: {len(pages)}")
-logger.info(f"Visuals: {len(visuals)}")
-logger.info("Report updated: No")
+print("\nPREDICTIVE MAINTENANCE REPORT AUDIT")
+print(f"Definition parts: {len(report_parts)}")
+print(f"Pages: {len(pages)}")
+print(f"Visuals: {len(visuals)}")
+print("Report updated: No")
 
-logger.info("\nPAGES")
+print("\nPAGES")
 for page in pages:
-    logger.info(f"\nPage: {page['page_name']}")
-    logger.info(f"ID: {page['page_id']}")
-    logger.info(f"Size: {page['width']} x {page['height']}")
+    print(f"\nPage: {page['page_name']}")
+    print(f"ID: {page['page_id']}")
+    print(f"Size: {page['width']} x {page['height']}")
 
-logger.info("\nVISUALS")
+print("\nVISUALS")
 for index, item in enumerate(visuals, start=1):
-    logger.info(f"\nVISUAL {index}")
-    logger.info(f"Title: {item['title']}")
-    logger.info(f"ID: {item['visual_id']}")
-    logger.info(f"Type: {item['visual_type']}")
-    logger.info(f"Filters: {item['filter_count']}")
-    logger.info(
+    print(f"\nVISUAL {index}")
+    print(f"Title: {item['title']}")
+    print(f"ID: {item['visual_id']}")
+    print(f"Type: {item['visual_type']}")
+    print(f"Filters: {item['filter_count']}")
+    print(
         "Position: "
         f"x={item['x']}, y={item['y']}, "
         f"width={item['width']}, height={item['height']}, "
         f"tabOrder={item['tab_order']}"
     )
-    logger.info("Fields:")
+    print("Fields:")
     if item["fields"]:
         for field in item["fields"]:
-            logger.info(f"  - {field['role']}: {field['field']}")
+            print(f"  - {field['role']}: {field['field']}")
     else:
-        logger.info("  - No projection fields detected")
+        print("  - No projection fields detected")
 
-logger.info("\nAUDIT COMPLETED")
-logger.info("Report updated: No")
+print("\nAUDIT COMPLETED")
+print("Report updated: No")
 
 
 # METADATA ********************
@@ -265,10 +283,12 @@ logger.info("Report updated: No")
 
 # CELL ********************
 
-import json  # noqa: E402
+import json
 
 if "visuals" not in globals():
-    raise RuntimeError("Run the complete report audit cell first.")
+    raise RuntimeError(
+        "Run the complete report audit cell first."
+    )
 
 compact_audit = [
     {
@@ -281,17 +301,23 @@ compact_audit = [
             "y": item["y"],
             "width": item["width"],
             "height": item["height"],
-            "tab_order": item["tab_order"],
+            "tab_order": item["tab_order"]
         },
-        "fields": item["fields"],
+        "fields": item["fields"]
     }
     for item in visuals
 ]
 
-logger.info("COMPACT VISUAL AUDIT")
-logger.info(json.dumps(compact_audit, indent=2, ensure_ascii=False))
-logger.info("AUDIT EXPORT COMPLETED")
-logger.info("Report updated: No")
+print("COMPACT VISUAL AUDIT")
+print(
+    json.dumps(
+        compact_audit,
+        indent=2,
+        ensure_ascii=False
+    )
+)
+print("AUDIT EXPORT COMPLETED")
+print("Report updated: No")
 
 # METADATA ********************
 
@@ -302,8 +328,11 @@ logger.info("Report updated: No")
 
 # CELL ********************
 
-import copy  # noqa: E402
-import json  # noqa: E402
+import base64
+import copy
+import json
+import time
+import requests
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
 REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
@@ -352,15 +381,15 @@ VISUAL_CONFIG = {
 }
 
 
-def get_headers():  # noqa: F811
-    token = notebookutils.credentials.getToken("pbi")  # noqa: F821
+def get_headers():
+    token = notebookutils.credentials.getToken("pbi")
     return {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
     }
 
 
-def wait_for_operation(response, request_headers):  # noqa: F811
+def wait_for_operation(response, request_headers):
     if response.status_code == 200:
         return None
     if response.status_code != 202:
@@ -383,7 +412,7 @@ def wait_for_operation(response, request_headers):  # noqa: F811
         status_response.raise_for_status()
         status_data = status_response.json()
         status = str(status_data.get("status", "")).lower()
-        logger.info(f"Operation attempt {attempt + 1}: {status}")
+        print(f"Operation attempt {attempt + 1}: {status}")
 
         if status == "succeeded":
             return operation_id
@@ -431,7 +460,9 @@ def find_visual_path(parts, visual_id):
     suffix = f"/visuals/{visual_id}/visual.json"
     matches = [path for path in parts if path.endswith(suffix)]
     if len(matches) != 1:
-        raise RuntimeError(f"Expected one definition for {visual_id}; found {len(matches)}.")
+        raise RuntimeError(
+            f"Expected one definition for {visual_id}; found {len(matches)}."
+        )
     return matches[0]
 
 
@@ -440,7 +471,11 @@ def literal(value):
 
 
 def set_title(visual_data, title):
-    container = visual_data.setdefault("visual", {}).setdefault("visualContainerObjects", {})
+    container = (
+        visual_data
+        .setdefault("visual", {})
+        .setdefault("visualContainerObjects", {})
+    )
     container["title"] = [
         {
             "properties": {
@@ -456,7 +491,11 @@ def set_title(visual_data, title):
 
 
 def set_container_style(visual_data):
-    container = visual_data.setdefault("visual", {}).setdefault("visualContainerObjects", {})
+    container = (
+        visual_data
+        .setdefault("visual", {})
+        .setdefault("visualContainerObjects", {})
+    )
     container["border"] = [
         {
             "properties": {
@@ -467,7 +506,9 @@ def set_container_style(visual_data):
             }
         }
     ]
-    container["dropShadow"] = [{"properties": {"show": literal("false")}}]
+    container["dropShadow"] = [
+        {"properties": {"show": literal("false")}}
+    ]
     container["padding"] = [
         {
             "properties": {
@@ -495,7 +536,7 @@ def encode_definition(parts):
     }
 
 
-logger.info("Downloading the current report definition...")
+print("Downloading the current report definition...")
 original_parts = download_definition()
 modified_parts = copy.deepcopy(original_parts)
 modified_visual_paths = []
@@ -529,7 +570,9 @@ for visual_id, config in VISUAL_CONFIG.items():
     modified_visual_paths.append(path)
 
 changed_existing_paths = [
-    path for path in sorted(original_parts) if modified_parts.get(path) != original_parts[path]
+    path
+    for path in sorted(original_parts)
+    if modified_parts.get(path) != original_parts[path]
 ]
 
 if set(changed_existing_paths) != set(modified_visual_paths):
@@ -567,15 +610,15 @@ for visual_id, config in VISUAL_CONFIG.items():
 rollback_request_body = encode_definition(original_parts)
 update_request_body = encode_definition(modified_parts)
 
-logger.info("\nPREDICTIVE MAINTENANCE REDESIGN VALIDATION PASSED")
-logger.info("Visual definitions changed: 9")
-logger.info("Filters preserved: Yes")
-logger.info("Fields preserved: Yes")
-logger.info("KPI row aligned: Yes")
-logger.info("Table and risk chart balanced: 620 / 620")
-logger.info("Risk chart type: clusteredBarChart")
-logger.info("Semantic model changed: No")
-logger.info("Rollback stored: rollback_request_body")
+print("\nPREDICTIVE MAINTENANCE REDESIGN VALIDATION PASSED")
+print("Visual definitions changed: 9")
+print("Filters preserved: Yes")
+print("Fields preserved: Yes")
+print("KPI row aligned: Yes")
+print("Table and risk chart balanced: 620 / 620")
+print("Risk chart type: clusteredBarChart")
+print("Semantic model changed: No")
+print("Rollback stored: rollback_request_body")
 
 request_headers = get_headers()
 update_response = requests.post(
@@ -584,14 +627,14 @@ update_response = requests.post(
     json=update_request_body,
     timeout=180,
 )
-logger.info(f"Initial update status: {update_response.status_code}")
+print(f"Initial update status: {update_response.status_code}")
 wait_for_operation(update_response, request_headers)
 
-logger.info("\nPREDICTIVE MAINTENANCE REDESIGN COMPLETED")
-logger.info("Final status: Succeeded")
-logger.info("Updated visuals: 9")
-logger.info("Semantic model changed: No")
-logger.info("Lakehouse required: No")
+print("\nPREDICTIVE MAINTENANCE REDESIGN COMPLETED")
+print("Final status: Succeeded")
+print("Updated visuals: 9")
+print("Semantic model changed: No")
+print("Lakehouse required: No")
 
 
 # METADATA ********************
@@ -603,9 +646,10 @@ logger.info("Lakehouse required: No")
 
 # CELL ********************
 
-import json  # noqa: E402
-
-import requests  # noqa: E402
+import base64
+import json
+import time
+import requests
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
 REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
@@ -624,7 +668,7 @@ TARGET_VISUALS = {
 
 
 def get_headers():
-    token = notebookutils.credentials.getToken("pbi")  # noqa: F821
+    token = notebookutils.credentials.getToken("pbi")
     return {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
@@ -633,7 +677,9 @@ def get_headers():
 
 def wait_for_operation(response, request_headers):
     if response.status_code != 202:
-        raise RuntimeError(f"Unexpected HTTP status: {response.status_code}\n{response.text}")
+        raise RuntimeError(
+            f"Unexpected HTTP status: {response.status_code}\n{response.text}"
+        )
 
     operation_id = response.headers.get("x-ms-operation-id")
     operation_url = response.headers.get("Location")
@@ -655,7 +701,7 @@ def wait_for_operation(response, request_headers):
         status_response.raise_for_status()
         status_data = status_response.json()
         status = str(status_data.get("status", "")).lower()
-        logger.info(f"Operation attempt {attempt + 1}: {status}")
+        print(f"Operation attempt {attempt + 1}: {status}")
 
         if status == "succeeded":
             return operation_id
@@ -708,28 +754,30 @@ def find_visual_path(parts, visual_id):
     suffix = f"/visuals/{visual_id}/visual.json"
     matches = [path for path in parts if path.endswith(suffix)]
     if len(matches) != 1:
-        raise RuntimeError(f"Expected one definition for {visual_id}; found {len(matches)}.")
+        raise RuntimeError(
+            f"Expected one definition for {visual_id}; found {len(matches)}."
+        )
     return matches[0]
 
 
-logger.info("Downloading the current report definition...")
+print("Downloading the current report definition...")
 report_parts = download_definition()
 
-logger.info("\nTOP ROW SOURCE DEFINITIONS")
-logger.info("Report updated: No")
+print("\nTOP ROW SOURCE DEFINITIONS")
+print("Report updated: No")
 
 for visual_id, label in TARGET_VISUALS.items():
     path = find_visual_path(report_parts, visual_id)
     visual_data = json.loads(report_parts[path].decode("utf-8"))
-    logger.info("\n" + "=" * 80)
-    logger.info(f"LABEL: {label}")
-    logger.info(f"VISUAL ID: {visual_id}")
-    logger.info(f"PATH: {path}")
-    logger.info("=" * 80)
-    logger.info(json.dumps(visual_data, indent=2, ensure_ascii=False))
+    print("\n" + "=" * 80)
+    print(f"LABEL: {label}")
+    print(f"VISUAL ID: {visual_id}")
+    print(f"PATH: {path}")
+    print("=" * 80)
+    print(json.dumps(visual_data, indent=2, ensure_ascii=False))
 
-logger.info("\nTOP ROW EXPORT COMPLETED")
-logger.info("Report updated: No")
+print("\nTOP ROW EXPORT COMPLETED")
+print("Report updated: No")
 
 
 # METADATA ********************
@@ -741,10 +789,11 @@ logger.info("Report updated: No")
 
 # CELL ********************
 
-import copy  # noqa: E402
-import json  # noqa: E402
-
-import requests  # noqa: E402
+import base64
+import copy
+import json
+import time
+import requests
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
 REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
@@ -799,7 +848,7 @@ LOWER_VISUALS = {
 
 
 def get_headers():
-    token = notebookutils.credentials.getToken("pbi")  # noqa: F821
+    token = notebookutils.credentials.getToken("pbi")
     return {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
@@ -829,7 +878,7 @@ def wait_for_operation(response, request_headers):
         status_response.raise_for_status()
         status_data = status_response.json()
         status = str(status_data.get("status", "")).lower()
-        logger.info(f"Operation attempt {attempt + 1}: {status}")
+        print(f"Operation attempt {attempt + 1}: {status}")
 
         if status == "succeeded":
             return operation_id
@@ -877,11 +926,13 @@ def find_visual_path(parts, visual_id):
     suffix = f"/visuals/{visual_id}/visual.json"
     matches = [path for path in parts if path.endswith(suffix)]
     if len(matches) != 1:
-        raise RuntimeError(f"Expected one definition for {visual_id}; found {len(matches)}.")
+        raise RuntimeError(
+            f"Expected one definition for {visual_id}; found {len(matches)}."
+        )
     return matches[0]
 
 
-def literal(value):  # noqa: F811
+def literal(value):
     return {"expr": {"Literal": {"Value": value}}}
 
 
@@ -899,7 +950,11 @@ def set_position(visual_data, position):
 
 
 def set_title(visual_data, title, size):
-    container = visual_data.setdefault("visual", {}).setdefault("visualContainerObjects", {})
+    container = (
+        visual_data
+        .setdefault("visual", {})
+        .setdefault("visualContainerObjects", {})
+    )
     container["title"] = [
         {
             "properties": {
@@ -915,7 +970,11 @@ def set_title(visual_data, title, size):
 
 
 def set_padding(visual_data, top, bottom, left, right):
-    container = visual_data.setdefault("visual", {}).setdefault("visualContainerObjects", {})
+    container = (
+        visual_data
+        .setdefault("visual", {})
+        .setdefault("visualContainerObjects", {})
+    )
     container["padding"] = [
         {
             "properties": {
@@ -992,7 +1051,7 @@ def encode_definition(parts):
     }
 
 
-logger.info("Downloading the current report definition...")
+print("Downloading the current report definition...")
 original_parts = download_definition()
 modified_parts = copy.deepcopy(original_parts)
 expected_paths = []
@@ -1031,7 +1090,9 @@ for visual_id, config in LOWER_VISUALS.items():
     expected_paths.append(path)
 
 changed_paths = [
-    path for path in sorted(original_parts) if modified_parts.get(path) != original_parts[path]
+    path
+    for path in sorted(original_parts)
+    if modified_parts.get(path) != original_parts[path]
 ]
 
 if set(changed_paths) != set(expected_paths):
@@ -1076,17 +1137,17 @@ for visual_id in KPI_CARDS:
 rollback_request_body = encode_definition(original_parts)
 update_request_body = encode_definition(modified_parts)
 
-logger.info("\nFILTER AND KPI FIX VALIDATION PASSED")
-logger.info("Slicer dropdowns configured: 2")
-logger.info("Slicer heights increased: Yes")
-logger.info("KPI value font size: 28")
-logger.info("KPI titles updated: 5")
-logger.info("Table width: 430")
-logger.info("Risk chart width: 810")
-logger.info("Fields changed: No")
-logger.info("Filters changed: No")
-logger.info("Semantic model changed: No")
-logger.info("Rollback stored: rollback_request_body")
+print("\nFILTER AND KPI FIX VALIDATION PASSED")
+print("Slicer dropdowns configured: 2")
+print("Slicer heights increased: Yes")
+print("KPI value font size: 28")
+print("KPI titles updated: 5")
+print("Table width: 430")
+print("Risk chart width: 810")
+print("Fields changed: No")
+print("Filters changed: No")
+print("Semantic model changed: No")
+print("Rollback stored: rollback_request_body")
 
 request_headers = get_headers()
 update_response = requests.post(
@@ -1095,14 +1156,14 @@ update_response = requests.post(
     json=update_request_body,
     timeout=180,
 )
-logger.info(f"Initial update status: {update_response.status_code}")
+print(f"Initial update status: {update_response.status_code}")
 wait_for_operation(update_response, request_headers)
 
-logger.info("\nFILTERS KPI AND LAYOUT FIX COMPLETED")
-logger.info("Final status: Succeeded")
-logger.info("Updated visuals: 9")
-logger.info("Semantic model changed: No")
-logger.info("Lakehouse required: No")
+print("\nFILTERS KPI AND LAYOUT FIX COMPLETED")
+print("Final status: Succeeded")
+print("Updated visuals: 9")
+print("Semantic model changed: No")
+print("Lakehouse required: No")
 
 
 # METADATA ********************
