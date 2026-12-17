@@ -61,7 +61,7 @@ table gold_maintenance_risk_current
 		formatString: #,0.00
 		lineageTag: 9190daef-3aca-48da-a9ab-289a0d119efa
 
-	measure 'Machine Risk Rank' = IF(ISINSCOPE(gold_dim_machine[machine_id]) && HASONEVALUE(gold_dim_machine[machine_id]), VAR CurrentProb = CALCULATE(MAX(gold_maintenance_risk_current[failure_probability]), REMOVEFILTERS(gold_maintenance_risk_current[risk_level], gold_dim_machine[machine_type])) RETURN IF(NOT ISBLANK(CurrentProb), RANKX(CALCULATETABLE(VALUES(gold_dim_machine[machine_id]), ALLSELECTED(gold_dim_machine), REMOVEFILTERS(gold_maintenance_risk_current[risk_level])), CALCULATE(MAX(gold_maintenance_risk_current[failure_probability]), REMOVEFILTERS(gold_maintenance_risk_current[risk_level], gold_dim_machine[machine_type])), CurrentProb, DESC, DENSE)))
+	measure 'Machine Risk Rank' = IF(ISINSCOPE(gold_dim_machine[machine_id]) && HASONEVALUE(gold_dim_machine[machine_id]), VAR CurrentProb = CALCULATE(MAX(gold_maintenance_risk_current[failure_probability]), REMOVEFILTERS(gold_maintenance_risk_current[risk_level]), REMOVEFILTERS(gold_dim_machine[machine_type])) RETURN IF(NOT ISBLANK(CurrentProb), RANKX(CALCULATETABLE(VALUES(gold_dim_machine[machine_id]), ALLSELECTED(gold_dim_machine), REMOVEFILTERS(gold_maintenance_risk_current[risk_level])), CALCULATE(MAX(gold_maintenance_risk_current[failure_probability]), REMOVEFILTERS(gold_maintenance_risk_current[risk_level]), REMOVEFILTERS(gold_dim_machine[machine_type])), CurrentProb, DESC, DENSE)))
 		formatString: 0
 		lineageTag: 6dd14c30-5471-4f66-bbfb-1607fb5974ea
 
