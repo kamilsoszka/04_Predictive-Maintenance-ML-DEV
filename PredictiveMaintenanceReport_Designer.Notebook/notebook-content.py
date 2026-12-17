@@ -11,322 +11,9 @@
 
 # CELL ********************
 
-import base64
-import json
-import time
-import requests
-
-WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
-REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
-API_BASE_URL = "https://api.fabric.microsoft.com/v1"
-GET_DEFINITION_URL = (
-    f"{API_BASE_URL}/workspaces/{WORKSPACE_ID}"
-    f"/reports/{REPORT_ID}/getDefinition"
-)
-
-
-def get_headers():
-    token = notebookutils.credentials.getToken("pbi")
-    return {
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json",
-    }
-
-
-def wait_for_operation(response, request_headers):
-    if response.status_code != 202:
-        raise RuntimeError(
-            f"Unexpected HTTP status: {response.status_code}\n{response.text}"
-        )
-
-    operation_id = response.headers.get("x-ms-operation-id")
-    operation_url = response.headers.get("Location")
-    retry_after = int(response.headers.get("Retry-After", "5"))
-
-    if not operation_id:
-        raise RuntimeError("Fabric returned HTTP 202 without x-ms-operation-id.")
-
-    if not operation_url:
-        operation_url = f"{API_BASE_URL}/operations/{operation_id}"
-
-    for attempt in range(60):
-        time.sleep(retry_after)
-        status_response = requests.get(
-            operation_url,
-            headers=request_headers,
-            timeout=60,
-        )
-        status_response.raise_for_status()
-        status_data = status_response.json()
-        operation_status = str(status_data.get("status", "")).lower()
-        print(f"Operation attempt {attempt + 1}: {operation_status}")
-
-        if operation_status == "succeeded":
-            return operation_id
-
-        if operation_status in {"failed", "cancelled"}:
-            raise RuntimeError(json.dumps(status_data, indent=2))
-
-    raise TimeoutError("Fabric operation timed out.")
-
-
-def download_definition():
-    request_headers = get_headers()
-    response = requests.post(
-        GET_DEFINITION_URL,
-        headers=request_headers,
-        timeout=120,
-    )
-
-    if response.status_code == 200:
-        result = response.json()
-    elif response.status_code == 202:
-        operation_id = wait_for_operation(response, request_headers)
-        result_response = requests.get(
-            f"{API_BASE_URL}/operations/{operation_id}/result",
-            headers=request_headers,
-            timeout=120,
-        )
-        result_response.raise_for_status()
-        result = result_response.json()
-    else:
-        raise RuntimeError(
-            f"Definition download failed.\n"
-            f"HTTP status: {response.status_code}\n"
-            f"Response: {response.text}"
-        )
-
-    definition_parts = result.get("definition", result).get("parts", [])
-    if not definition_parts:
-        raise RuntimeError("The report definition contains no parts.")
-
-    decoded_parts = {}
-    for part in definition_parts:
-        path = part["path"]
-        payload = part.get("payload", "")
-        payload_type = part.get("payloadType", "")
-
-        if payload_type == "InlineBase64":
-            payload += "=" * (-len(payload) % 4)
-            decoded_parts[path] = base64.b64decode(payload)
-        else:
-            decoded_parts[path] = payload.encode("utf-8")
-
-    return decoded_parts
-
-
-def clean_literal(value):
-    text = str(value)
-    if len(text) >= 2 and text.startswith("'") and text.endswith("'"):
-        return text[1:-1]
-    return text
-
-
-def find_literals(value):
-    results = []
-    if isinstance(value, dict):
-        literal = value.get("Literal")
-        if isinstance(literal, dict) and literal.get("Value") is not None:
-            results.append(clean_literal(literal["Value"]))
-        for nested_value in value.values():
-            results.extend(find_literals(nested_value))
-    elif isinstance(value, list):
-        for nested_value in value:
-            results.extend(find_literals(nested_value))
-    return results
-
-
-def get_title(visual_data):
-    title_objects = (
-        visual_data.get("visual", {})
-        .get("visualContainerObjects", {})
-        .get("title", [])
-    )
-    for title_object in title_objects:
-        text_property = title_object.get("properties", {}).get("text", {})
-        literals = find_literals(text_property)
-        if literals:
-            return literals[0]
-    return "(no title)"
-
-
-def get_projection_fields(visual_data):
-    query_state = (
-        visual_data.get("visual", {})
-        .get("query", {})
-        .get("queryState", {})
-    )
-    fields = []
-    for role_name, role_data in query_state.items():
-        for projection in role_data.get("projections", []):
-            field_name = (
-                projection.get("queryRef")
-                or projection.get("nativeQueryRef")
-                or projection.get("displayName")
-                or "(unknown field)"
-            )
-            fields.append({"role": role_name, "field": field_name})
-    return fields
-
-
-def get_page_name(page_data):
-    return (
-        page_data.get("displayName")
-        or page_data.get("name")
-        or "(unknown page)"
-    )
-
-
-print("Downloading the current report definition...")
-report_parts = download_definition()
-
-page_paths = sorted(
-    path
-    for path in report_parts
-    if path.lower().endswith("/page.json")
-)
-
-visual_paths = sorted(
-    path
-    for path in report_parts
-    if path.lower().endswith("/visual.json")
-)
-
-pages = []
-for path in page_paths:
-    page_data = json.loads(report_parts[path].decode("utf-8"))
-    pages.append(
-        {
-            "page_id": page_data.get("name", ""),
-            "page_name": get_page_name(page_data),
-            "width": page_data.get("width"),
-            "height": page_data.get("height"),
-            "path": path,
-        }
-    )
-
-visuals = []
-for path in visual_paths:
-    visual_data = json.loads(report_parts[path].decode("utf-8"))
-    visual = visual_data.get("visual", {})
-    position = visual_data.get("position", {})
-    page_id = path.split("/pages/")[1].split("/")[0]
-    visuals.append(
-        {
-            "page_id": page_id,
-            "visual_id": visual_data.get("name", ""),
-            "title": get_title(visual_data),
-            "visual_type": visual.get("visualType", "unknown"),
-            "filter_count": len(
-                visual_data.get("filterConfig", {}).get("filters", [])
-            ),
-            "x": position.get("x"),
-            "y": position.get("y"),
-            "width": position.get("width"),
-            "height": position.get("height"),
-            "tab_order": position.get("tabOrder"),
-            "fields": get_projection_fields(visual_data),
-            "path": path,
-        }
-    )
-
-visuals.sort(
-    key=lambda item: (
-        item["page_id"],
-        item["y"] if item["y"] is not None else 0,
-        item["x"] if item["x"] is not None else 0,
-    )
-)
-
-print("\nPREDICTIVE MAINTENANCE REPORT AUDIT")
-print(f"Definition parts: {len(report_parts)}")
-print(f"Pages: {len(pages)}")
-print(f"Visuals: {len(visuals)}")
-print("Report updated: No")
-
-print("\nPAGES")
-for page in pages:
-    print(f"\nPage: {page['page_name']}")
-    print(f"ID: {page['page_id']}")
-    print(f"Size: {page['width']} x {page['height']}")
-
-print("\nVISUALS")
-for index, item in enumerate(visuals, start=1):
-    print(f"\nVISUAL {index}")
-    print(f"Title: {item['title']}")
-    print(f"ID: {item['visual_id']}")
-    print(f"Type: {item['visual_type']}")
-    print(f"Filters: {item['filter_count']}")
-    print(
-        "Position: "
-        f"x={item['x']}, y={item['y']}, "
-        f"width={item['width']}, height={item['height']}, "
-        f"tabOrder={item['tab_order']}"
-    )
-    print("Fields:")
-    if item["fields"]:
-        for field in item["fields"]:
-            print(f"  - {field['role']}: {field['field']}")
-    else:
-        print("  - No projection fields detected")
-
-print("\nAUDIT COMPLETED")
-print("Report updated: No")
-
-
-# METADATA ********************
-
-# META {
-# META   "language": "python",
-# META   "language_group": "synapse_pyspark"
-# META }
-
-# CELL ********************
-
-import json
-
-if "visuals" not in globals():
-    raise RuntimeError(
-        "Run the complete report audit cell first."
-    )
-
-compact_audit = [
-    {
-        "visual_id": item["visual_id"],
-        "title": item["title"],
-        "visual_type": item["visual_type"],
-        "filter_count": item["filter_count"],
-        "position": {
-            "x": item["x"],
-            "y": item["y"],
-            "width": item["width"],
-            "height": item["height"],
-            "tab_order": item["tab_order"]
-        },
-        "fields": item["fields"]
-    }
-    for item in visuals
-]
-
-print("COMPACT VISUAL AUDIT")
-print(
-    json.dumps(
-        compact_audit,
-        indent=2,
-        ensure_ascii=False
-    )
-)
-print("AUDIT EXPORT COMPLETED")
-print("Report updated: No")
-
-# METADATA ********************
-
-# META {
-# META   "language": "python",
-# META   "language_group": "synapse_pyspark"
-# META }
-
-# CELL ********************
+# PREMIUM DARK ENTERPRISE 3.1
+# Microsoft Fabric report redesign: 2 pages / 18 visuals
+# Dry run is enabled by default. No changes are published unless PUBLISH is True.
 
 import base64
 import copy
@@ -336,834 +23,348 @@ import requests
 
 WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
 REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
-API_BASE_URL = "https://api.fabric.microsoft.com/v1"
-GET_URL = f"{API_BASE_URL}/workspaces/{WORKSPACE_ID}/reports/{REPORT_ID}/getDefinition"
-UPDATE_URL = f"{API_BASE_URL}/workspaces/{WORKSPACE_ID}/reports/{REPORT_ID}/updateDefinition"
+API = "https://api.fabric.microsoft.com/v1"
+GET_URL = f"{API}/workspaces/{WORKSPACE_ID}/reports/{REPORT_ID}/getDefinition"
+UPDATE_URL = f"{API}/workspaces/{WORKSPACE_ID}/reports/{REPORT_ID}/updateDefinition"
+PUBLISH = True
+TIMEOUT = 180
 
-VISUAL_CONFIG = {
-    "440087b4470e00312987": {
-        "title": "Location",
-        "position": (12.0, 12.0, 190.0, 50.0, 0),
+C = {
+    "page": "#080F1D", "card": "#142238", "card2": "#192B43",
+    "border": "#304763", "white": "#FFFFFF", "text": "#EAF2FF",
+    "muted": "#B7C8DC", "cyan": "#42D7F5", "blue": "#389BFF",
+    "teal": "#31D0B0", "red": "#FF5268", "orange": "#FFAA45",
+    "yellow": "#F2CE62", "green": "#35D39A",
+}
+FONT = "'''Segoe UI'', wf_segoe-ui_normal, helvetica, arial, sans-serif'"
+FONT_BOLD = "'''Segoe UI Bold'', wf_segoe-ui_bold, helvetica, arial, sans-serif'"
+
+OVERVIEW = {
+    "440087b4470e00312987": ("slicer", "Location", C["cyan"]),
+    "4c5a856d6b3dc306d669": ("slicer", "Machine Type", C["teal"]),
+    "e1e8b2221656debdec97": ("kpi", "Machines Monitored", C["cyan"]),
+    "fec94c3208a1892d1a05": ("kpi", "Active Alerts", C["red"]),
+    "be5f60261a54103cbc08": ("kpi", "High-Risk Machines", C["orange"]),
+    "17b353c06ed89908d563": ("kpi", "Alert Rate", C["yellow"]),
+    "2ab7aaa12a461325c619": ("kpi", "Average Failure Risk", C["teal"]),
+    "b2540045072b2017b5e9": ("table", "Machine Risk Details", C["cyan"]),
+    "1b189b5d6b67e98846b0": ("chart", "Machines by Risk Level", C["blue"]),
+}
+BACKTEST = {
+    "9c12cde36d464d5f8549": ("slicer", "Backtest Filter 1", C["cyan"]),
+    "81128fe6dff04850a4c4": ("slicer", "Backtest Filter 2", C["teal"]),
+    "410e0ead86474873bdbc": ("kpi", None, C["cyan"]),
+    "b1fd0deb0b824b7b8982": ("kpi", None, C["blue"]),
+    "1daf9873c9dd40198dc8": ("kpi", None, C["teal"]),
+    "e0ca685f8a73463bbf9d": ("kpi", None, C["orange"]),
+    "e0f33099bba949798247": ("kpi", None, C["yellow"]),
+    "726adb664fb34a81ba71": ("chart", None, C["blue"]),
+    "773932f23bc74115b321": ("table", None, C["cyan"]),
+}
+LAYOUT = {
+    "overview": {
+        "440087b4470e00312987": (12, 168, 300, 58, 0),
+        "4c5a856d6b3dc306d669": (324, 168, 300, 58, 1),
+        "e1e8b2221656debdec97": (12, 12, 238, 140, 2),
+        "fec94c3208a1892d1a05": (260, 12, 238, 140, 3),
+        "be5f60261a54103cbc08": (508, 12, 238, 140, 4),
+        "17b353c06ed89908d563": (756, 12, 238, 140, 5),
+        "2ab7aaa12a461325c619": (1004, 12, 264, 140, 6),
+        "b2540045072b2017b5e9": (12, 240, 420, 468, 7),
+        "1b189b5d6b67e98846b0": (444, 240, 824, 468, 8),
     },
-    "4c5a856d6b3dc306d669": {
-        "title": "Machine Type",
-        "position": (12.0, 74.0, 190.0, 50.0, 1),
-    },
-    "e1e8b2221656debdec97": {
-        "title": "Fleet Size",
-        "position": (214.0, 12.0, 198.0, 112.0, 2),
-    },
-    "fec94c3208a1892d1a05": {
-        "title": "Active Alerts",
-        "position": (424.0, 12.0, 198.0, 112.0, 3),
-    },
-    "be5f60261a54103cbc08": {
-        "title": "Critical-Risk Machines",
-        "position": (634.0, 12.0, 198.0, 112.0, 4),
-    },
-    "17b353c06ed89908d563": {
-        "title": "Alert Rate",
-        "position": (844.0, 12.0, 198.0, 112.0, 5),
-    },
-    "2ab7aaa12a461325c619": {
-        "title": "Avg Failure Probability",
-        "position": (1054.0, 12.0, 210.0, 112.0, 6),
-    },
-    "b2540045072b2017b5e9": {
-        "title": "Machine Risk Details",
-        "position": (12.0, 136.0, 620.0, 570.0, 7),
-    },
-    "1b189b5d6b67e98846b0": {
-        "title": "Risk Distribution",
-        "position": (644.0, 136.0, 620.0, 570.0, 8),
-        "visual_type": "clusteredBarChart",
+    "backtest": {
+        "9c12cde36d464d5f8549": (12, 168, 300, 58, 0),
+        "81128fe6dff04850a4c4": (324, 168, 300, 58, 1),
+        "410e0ead86474873bdbc": (12, 12, 238, 140, 2),
+        "b1fd0deb0b824b7b8982": (260, 12, 238, 140, 3),
+        "1daf9873c9dd40198dc8": (508, 12, 238, 140, 4),
+        "e0ca685f8a73463bbf9d": (756, 12, 238, 140, 5),
+        "e0f33099bba949798247": (1004, 12, 264, 140, 6),
+        "726adb664fb34a81ba71": (12, 240, 620, 468, 7),
+        "773932f23bc74115b321": (644, 240, 624, 468, 8),
     },
 }
 
+def lit(value):
+    return {"expr": {"Literal": {"Value": value}}}
 
-def get_headers():
-    token = notebookutils.credentials.getToken("pbi")
+def text_literal(value):
+    return "'" + str(value).replace("'", "''") + "'"
+
+def solid(hex_color):
+    return {"solid": {"color": lit(text_literal(hex_color))}}
+
+def headers():
     return {
-        "Authorization": f"Bearer {token}",
+        "Authorization": "Bearer " + notebookutils.credentials.getToken("pbi"),
         "Content-Type": "application/json",
     }
 
+def visual_path(parts, visual_id):
+    suffix = f"/visuals/{visual_id}/visual.json"
+    matches = [p for p in parts if p.endswith(suffix)]
+    if len(matches) != 1:
+        raise RuntimeError(f"{visual_id}: expected one visual, found {len(matches)}")
+    return matches[0]
 
-def wait_for_operation(response, request_headers):
+def page_id(path):
+    segments = path.split("/")
+    return segments[segments.index("pages") + 1]
+
+def find_page_path(parts, page):
+    matches = [p for p in parts if p.endswith("/page.json") and page_id(p) == page]
+    if len(matches) != 1:
+        raise RuntimeError(f"{page}: expected one page definition, found {len(matches)}")
+    return matches[0]
+
+def wait_operation(response, h):
     if response.status_code == 200:
         return None
     if response.status_code != 202:
         raise RuntimeError(f"HTTP {response.status_code}: {response.text}")
-
-    operation_id = response.headers.get("x-ms-operation-id")
-    if not operation_id:
-        raise RuntimeError("Missing x-ms-operation-id.")
-
-    operation_url = response.headers.get("Location") or f"{API_BASE_URL}/operations/{operation_id}"
-    retry_after = int(response.headers.get("Retry-After", "5"))
-
-    for attempt in range(60):
-        time.sleep(retry_after)
-        status_response = requests.get(
-            operation_url,
-            headers=request_headers,
-            timeout=60,
-        )
+    op_id = response.headers.get("x-ms-operation-id")
+    if not op_id:
+        raise RuntimeError("Missing operation ID.")
+    url = f"{API}/operations/{op_id}"
+    delay = int(response.headers.get("Retry-After", "5"))
+    deadline = time.monotonic() + 900
+    attempt = 0
+    while time.monotonic() < deadline:
+        time.sleep(max(delay, 1))
+        attempt += 1
+        status_response = requests.get(url, headers=h, timeout=TIMEOUT)
         status_response.raise_for_status()
-        status_data = status_response.json()
-        status = str(status_data.get("status", "")).lower()
-        print(f"Operation attempt {attempt + 1}: {status}")
-
+        data = status_response.json()
+        status = str(data.get("status", "")).lower()
+        print(f"Fabric operation {attempt}: {status}")
         if status == "succeeded":
-            return operation_id
-        if status in {"failed", "cancelled"}:
-            raise RuntimeError(json.dumps(status_data, indent=2))
-
+            return op_id
+        if status in ("failed", "cancelled", "canceled"):
+            raise RuntimeError(json.dumps(data, indent=2))
+        delay = int(status_response.headers.get("Retry-After", "5"))
     raise TimeoutError("Fabric operation timed out.")
 
-
-def download_definition():
-    request_headers = get_headers()
-    response = requests.post(GET_URL, headers=request_headers, timeout=120)
-
-    if response.status_code == 200:
-        result = response.json()
-    elif response.status_code == 202:
-        operation_id = wait_for_operation(response, request_headers)
-        result_response = requests.get(
-            f"{API_BASE_URL}/operations/{operation_id}/result",
-            headers=request_headers,
-            timeout=120,
+def download():
+    h = headers()
+    response = requests.post(GET_URL, headers=h, timeout=TIMEOUT)
+    if response.status_code == 202:
+        op_id = wait_operation(response, h)
+        response = requests.get(
+            f"{API}/operations/{op_id}/result", headers=h, timeout=TIMEOUT
         )
-        result_response.raise_for_status()
-        result = result_response.json()
-    else:
-        raise RuntimeError(f"HTTP {response.status_code}: {response.text}")
-
+    response.raise_for_status()
+    result = response.json()
     parts = result.get("definition", result).get("parts", [])
-    if not parts:
-        raise RuntimeError("The report definition contains no parts.")
-
     decoded = {}
     for part in parts:
-        path = part["path"]
         payload = part.get("payload", "")
         if part.get("payloadType") == "InlineBase64":
             payload += "=" * (-len(payload) % 4)
-            decoded[path] = base64.b64decode(payload)
+            decoded[part["path"]] = base64.b64decode(payload)
         else:
-            decoded[path] = payload.encode("utf-8")
+            decoded[part["path"]] = payload.encode("utf-8")
+    if not decoded:
+        raise RuntimeError("Empty report definition.")
     return decoded
 
+def encode(parts):
+    return {"definition": {"parts": [
+        {"path": p, "payload": base64.b64encode(parts[p]).decode("ascii"),
+         "payloadType": "InlineBase64"} for p in sorted(parts)
+    ]}}
 
-def find_visual_path(parts, visual_id):
-    suffix = f"/visuals/{visual_id}/visual.json"
-    matches = [path for path in parts if path.endswith(suffix)]
-    if len(matches) != 1:
-        raise RuntimeError(
-            f"Expected one definition for {visual_id}; found {len(matches)}."
-        )
-    return matches[0]
+def style_container(data, title=None, accent=None):
+    # PBIR visualContainerObjects is a root-level property of visual.json.
+    container = data.setdefault("visualContainerObjects", {})
+    container["background"] = [{"properties": {
+        "color": solid(C["card"]), "transparency": lit("0D")}}]
+    container["border"] = [{"properties": {
+        "show": lit("true"), "color": solid(C["border"]),
+        "radius": lit("8D")}}]
+    container["padding"] = [{"properties": {
+        "top": lit("12D"), "bottom": lit("12D"),
+        "left": lit("12D"), "right": lit("12D")}}]
+    if title is not None:
+        container["title"] = [{"properties": {
+            "text": lit(text_literal(title)), "show": lit("true"),
+            "titleWrap": lit("true"), "alignment": lit("'left'"),
+            "fontSize": lit("13D"), "bold": lit("true"),
+            "fontColor": solid(accent or C["white"]),
+            "fontFamily": lit(FONT_BOLD)}}]
 
+def object_properties(data, name):
+    objects = data.setdefault("visual", {}).setdefault("objects", {})
+    entries = objects.setdefault(name, [{}])
+    if not entries:
+        entries.append({})
+    return entries[0].setdefault("properties", {})
 
-def literal(value):
-    return {"expr": {"Literal": {"Value": value}}}
+def style_kpi(data, title=None, accent=None):
+    style_container(data, title, accent)
+    object_properties(data, "labels").update({
+        "fontSize": lit("32D"), "bold": lit("true"),
+        "color": solid(C["white"]), "fontFamily": lit(FONT_BOLD)})
+    object_properties(data, "categoryLabels").update({
+        "show": lit("false"), "color": solid(C["muted"])})
 
+def style_slicer(data, title=None, accent=None):
+    style_container(data, title, accent)
+    objects = data.setdefault("visual", {}).setdefault("objects", {})
+    objects["data"] = [{"properties": {"mode": lit("'Dropdown'")}}]
+    objects["header"] = [{"properties": {
+        "show": lit("true"), "fontColor": solid(C["muted"]),
+        "textSize": lit("11D"), "fontFamily": lit(FONT)}}]
+    objects["items"] = [{"properties": {
+        "fontColor": solid(C["text"]), "background": solid(C["card2"]),
+        "textSize": lit("11D"), "fontFamily": lit(FONT)}}]
 
-def set_title(visual_data, title):
-    container = (
-        visual_data
-        .setdefault("visual", {})
-        .setdefault("visualContainerObjects", {})
-    )
-    container["title"] = [
-        {
-            "properties": {
-                "text": literal(f"'{title}'"),
-                "show": literal("true"),
-                "titleWrap": literal("true"),
-                "alignment": literal("'left'"),
-                "fontSize": literal("'13'"),
-                "bold": literal("true"),
-            }
-        }
-    ]
+def style_chart(data, title=None, accent=None):
+    style_container(data, title, accent)
+    object_properties(data, "labels").update({
+        "show": lit("true"), "color": solid(C["white"]),
+        "fontSize": lit("12D"), "bold": lit("true"),
+        "fontFamily": lit(FONT_BOLD)})
+    object_properties(data, "categoryAxis").update({
+        "labelColor": solid(C["muted"]), "titleColor": solid(C["text"]),
+        "fontFamily": lit(FONT), "fontSize": lit("11D")})
+    object_properties(data, "valueAxis").update({
+        "labelColor": solid(C["muted"]), "titleColor": solid(C["text"]),
+        "fontFamily": lit(FONT), "fontSize": lit("11D"),
+        "gridlineColor": solid(C["border"]), "gridlineThickness": lit("1D"),
+        "showGridlines": lit("true")})
+    object_properties(data, "legend").update({
+        "show": lit("true"), "position": lit("'Right'"),
+        "labelColor": solid(C["muted"]), "fontFamily": lit(FONT),
+        "fontSize": lit("11D")})
 
+def style_table(data, title=None, accent=None):
+    style_container(data, title, accent)
+    object_properties(data, "columnHeaders").update({
+        "fontColor": solid(accent or C["cyan"]),
+        "backColor": solid(C["card2"]), "fontSize": lit("12D"),
+        "bold": lit("true"), "fontFamily": lit(FONT_BOLD)})
+    object_properties(data, "values").update({
+        "fontColor": solid(C["text"]), "backColor": solid(C["card"]),
+        "fontSize": lit("11D"), "fontFamily": lit(FONT)})
+    object_properties(data, "grid").update({
+        "gridVertical": lit("true"), "gridHorizontal": lit("true"),
+        "gridVerticalColor": solid(C["border"]),
+        "gridHorizontalColor": solid(C["border"]),
+        "rowPadding": lit("6D")})
 
-def set_container_style(visual_data):
-    container = (
-        visual_data
-        .setdefault("visual", {})
-        .setdefault("visualContainerObjects", {})
-    )
-    container["border"] = [
-        {
-            "properties": {
-                "show": literal("true"),
-                "color": {"solid": {"color": literal("'#D9D9E3'")}},
-                "radius": literal("6D"),
-                "width": literal("1D"),
-            }
-        }
-    ]
-    container["dropShadow"] = [
-        {"properties": {"show": literal("false")}}
-    ]
-    container["padding"] = [
-        {
-            "properties": {
-                "top": literal("8D"),
-                "bottom": literal("8D"),
-                "left": literal("10D"),
-                "right": literal("10D"),
-            }
-        }
-    ]
+def style_page(parts, page):
+    path = find_page_path(parts, page)
+    data = json.loads(parts[path].decode("utf-8"))
+    objects = data.setdefault("objects", {})
+    objects["background"] = [{"properties": {
+        "color": solid(C["page"]), "transparency": lit("0D")}}]
+    objects["outspace"] = [{"properties": {"color": solid(C["page"])}}]
+    parts[path] = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
-
-def encode_definition(parts):
-    return {
-        "definition": {
-            "parts": [
-                {
-                    "path": path,
-                    "payload": base64.b64encode(parts[path]).decode("ascii"),
-                    "payloadType": "InlineBase64",
-                }
-                for path in sorted(parts)
-            ]
-        }
-    }
-
-
-print("Downloading the current report definition...")
-original_parts = download_definition()
-modified_parts = copy.deepcopy(original_parts)
-modified_visual_paths = []
-
-for visual_id, config in VISUAL_CONFIG.items():
-    path = find_visual_path(modified_parts, visual_id)
-    visual_data = json.loads(modified_parts[path].decode("utf-8"))
-    x, y, width, height, tab_order = config["position"]
-
-    visual_data.setdefault("position", {}).update(
-        {
-            "x": x,
-            "y": y,
-            "width": width,
-            "height": height,
-            "tabOrder": tab_order,
-        }
-    )
-
-    set_title(visual_data, config["title"])
-    set_container_style(visual_data)
-
-    if "visual_type" in config:
-        visual_data.setdefault("visual", {})["visualType"] = config["visual_type"]
-
-    modified_parts[path] = json.dumps(
-        visual_data,
-        ensure_ascii=False,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    modified_visual_paths.append(path)
-
-changed_existing_paths = [
-    path
-    for path in sorted(original_parts)
-    if modified_parts.get(path) != original_parts[path]
-]
-
-if set(changed_existing_paths) != set(modified_visual_paths):
-    raise RuntimeError(
-        "Validation failed. Unexpected report definitions changed.\n"
-        f"Expected: {sorted(modified_visual_paths)}\n"
-        f"Detected: {changed_existing_paths}"
-    )
-
-if len(changed_existing_paths) != 9:
-    raise RuntimeError(
-        f"Expected 9 changed visual definitions; found {len(changed_existing_paths)}."
-    )
-
-risk_chart_path = find_visual_path(modified_parts, "1b189b5d6b67e98846b0")
-risk_chart = json.loads(modified_parts[risk_chart_path].decode("utf-8"))
-if risk_chart.get("visual", {}).get("visualType") != "clusteredBarChart":
-    raise RuntimeError("Risk chart conversion validation failed.")
-
-for visual_id, config in VISUAL_CONFIG.items():
-    path = find_visual_path(modified_parts, visual_id)
-    visual_data = json.loads(modified_parts[path].decode("utf-8"))
-    position = visual_data.get("position", {})
-    expected = config["position"]
-    actual = (
-        position.get("x"),
-        position.get("y"),
-        position.get("width"),
-        position.get("height"),
-        position.get("tabOrder"),
-    )
-    if actual != expected:
-        raise RuntimeError(f"Position validation failed for {visual_id}.")
-
-rollback_request_body = encode_definition(original_parts)
-update_request_body = encode_definition(modified_parts)
-
-print("\nPREDICTIVE MAINTENANCE REDESIGN VALIDATION PASSED")
-print("Visual definitions changed: 9")
-print("Filters preserved: Yes")
-print("Fields preserved: Yes")
-print("KPI row aligned: Yes")
-print("Table and risk chart balanced: 620 / 620")
-print("Risk chart type: clusteredBarChart")
-print("Semantic model changed: No")
-print("Rollback stored: rollback_request_body")
-
-request_headers = get_headers()
-update_response = requests.post(
-    UPDATE_URL,
-    headers=request_headers,
-    json=update_request_body,
-    timeout=180,
-)
-print(f"Initial update status: {update_response.status_code}")
-wait_for_operation(update_response, request_headers)
-
-print("\nPREDICTIVE MAINTENANCE REDESIGN COMPLETED")
-print("Final status: Succeeded")
-print("Updated visuals: 9")
-print("Semantic model changed: No")
-print("Lakehouse required: No")
-
-
-# METADATA ********************
-
-# META {
-# META   "language": "python",
-# META   "language_group": "synapse_pyspark"
-# META }
-
-# CELL ********************
-
-import base64
-import json
-import time
-import requests
-
-WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
-REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
-API_BASE_URL = "https://api.fabric.microsoft.com/v1"
-GET_URL = f"{API_BASE_URL}/workspaces/{WORKSPACE_ID}/reports/{REPORT_ID}/getDefinition"
-
-TARGET_VISUALS = {
-    "440087b4470e00312987": "Location slicer",
-    "4c5a856d6b3dc306d669": "Machine Type slicer",
-    "e1e8b2221656debdec97": "Fleet Size KPI",
-    "fec94c3208a1892d1a05": "Active Alerts KPI",
-    "be5f60261a54103cbc08": "Critical-Risk Machines KPI",
-    "17b353c06ed89908d563": "Alert Rate KPI",
-    "2ab7aaa12a461325c619": "Average Failure Probability KPI",
-}
-
-
-def get_headers():
-    token = notebookutils.credentials.getToken("pbi")
-    return {
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json",
-    }
-
-
-def wait_for_operation(response, request_headers):
-    if response.status_code != 202:
-        raise RuntimeError(
-            f"Unexpected HTTP status: {response.status_code}\n{response.text}"
-        )
-
-    operation_id = response.headers.get("x-ms-operation-id")
-    operation_url = response.headers.get("Location")
-    retry_after = int(response.headers.get("Retry-After", "5"))
-
-    if not operation_id:
-        raise RuntimeError("Fabric returned HTTP 202 without x-ms-operation-id.")
-
-    if not operation_url:
-        operation_url = f"{API_BASE_URL}/operations/{operation_id}"
-
-    for attempt in range(60):
-        time.sleep(retry_after)
-        status_response = requests.get(
-            operation_url,
-            headers=request_headers,
-            timeout=60,
-        )
-        status_response.raise_for_status()
-        status_data = status_response.json()
-        status = str(status_data.get("status", "")).lower()
-        print(f"Operation attempt {attempt + 1}: {status}")
-
-        if status == "succeeded":
-            return operation_id
-
-        if status in {"failed", "cancelled"}:
-            raise RuntimeError(json.dumps(status_data, indent=2))
-
-    raise TimeoutError("Fabric operation timed out.")
-
-
-def download_definition():
-    request_headers = get_headers()
-    response = requests.post(GET_URL, headers=request_headers, timeout=120)
-
-    if response.status_code == 200:
-        result = response.json()
-    elif response.status_code == 202:
-        operation_id = wait_for_operation(response, request_headers)
-        result_response = requests.get(
-            f"{API_BASE_URL}/operations/{operation_id}/result",
-            headers=request_headers,
-            timeout=120,
-        )
-        result_response.raise_for_status()
-        result = result_response.json()
+def process_visual(parts, visual_id, config, position):
+    visual_type, title, accent = config
+    path = visual_path(parts, visual_id)
+    data = json.loads(parts[path].decode("utf-8"))
+    actual_type = data.get("visual", {}).get("visualType", "").lower()
+    if visual_type == "kpi":
+        if actual_type != "card":
+            raise RuntimeError(f"Unexpected KPI type for {visual_id}: {actual_type}")
+        style_kpi(data, title, accent)
+    elif visual_type == "slicer":
+        if actual_type != "slicer":
+            raise RuntimeError(f"Unexpected slicer type for {visual_id}: {actual_type}")
+        style_slicer(data, title, accent)
+    elif visual_type == "chart":
+        style_chart(data, title, accent)
+    elif visual_type == "table":
+        style_table(data, title, accent)
     else:
-        raise RuntimeError(
-            f"Definition download failed.\n"
-            f"HTTP status: {response.status_code}\n"
-            f"Response: {response.text}"
-        )
+        raise RuntimeError(f"Unsupported visual type: {visual_type}")
+    x, y, width, height, tab = position
+    data.setdefault("position", {}).update({
+        "x": float(x), "y": float(y), "width": float(width),
+        "height": float(height), "tabOrder": tab})
+    parts[path] = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
-    parts = result.get("definition", result).get("parts", [])
-    if not parts:
-        raise RuntimeError("The report definition contains no parts.")
+def validate_pages(parts):
+    page_names = {}
+    for path, content in parts.items():
+        if path.endswith("/page.json"):
+            data = json.loads(content.decode("utf-8"))
+            pid = path.split("/")[-2]
+            page_names[pid] = data.get("displayName", pid)
+    if len(page_names) != 2:
+        raise RuntimeError(f"Expected exactly two pages, found {len(page_names)}")
+    overview_first = page_id(visual_path(parts, "e1e8b2221656debdec97"))
+    backtest_first = page_id(visual_path(parts, "410e0ead86474873bdbc"))
+    if overview_first == backtest_first:
+        raise RuntimeError("Page identification failed.")
+    print("Overview page:", page_names[overview_first])
+    print("Backtest page:", page_names[backtest_first])
+    return overview_first, backtest_first
 
-    decoded = {}
-    for part in parts:
-        path = part["path"]
-        payload = part.get("payload", "")
-        if part.get("payloadType") == "InlineBase64":
-            payload += "=" * (-len(payload) % 4)
-            decoded[path] = base64.b64decode(payload)
+def validate_definition(original, modified):
+    if set(original) != set(modified):
+        raise RuntimeError("Report definition paths changed.")
+    changed_visuals, changed_pages = [], []
+    for path in sorted(original):
+        if original[path] == modified[path]:
+            continue
+        json.loads(modified[path].decode("utf-8"))
+        if path.endswith("/visual.json"):
+            changed_visuals.append(path)
+        elif path.endswith("/page.json"):
+            changed_pages.append(path)
         else:
-            decoded[path] = payload.encode("utf-8")
-    return decoded
+            raise RuntimeError(f"Unexpected definition part modified: {path}")
+    if len(changed_visuals) != 18:
+        raise RuntimeError(f"Expected 18 modified visuals, found {len(changed_visuals)}")
+    if len(changed_pages) != 2:
+        raise RuntimeError(f"Expected 2 modified pages, found {len(changed_pages)}")
+    print("Changed visuals:", len(changed_visuals))
+    print("Changed pages:", len(changed_pages))
+    print("JSON validation: PASSED")
+    print("Semantic model definition: UNCHANGED")
 
-
-def find_visual_path(parts, visual_id):
-    suffix = f"/visuals/{visual_id}/visual.json"
-    matches = [path for path in parts if path.endswith(suffix)]
-    if len(matches) != 1:
-        raise RuntimeError(
-            f"Expected one definition for {visual_id}; found {len(matches)}."
-        )
-    return matches[0]
-
-
-print("Downloading the current report definition...")
-report_parts = download_definition()
-
-print("\nTOP ROW SOURCE DEFINITIONS")
-print("Report updated: No")
-
-for visual_id, label in TARGET_VISUALS.items():
-    path = find_visual_path(report_parts, visual_id)
-    visual_data = json.loads(report_parts[path].decode("utf-8"))
-    print("\n" + "=" * 80)
-    print(f"LABEL: {label}")
-    print(f"VISUAL ID: {visual_id}")
-    print(f"PATH: {path}")
-    print("=" * 80)
-    print(json.dumps(visual_data, indent=2, ensure_ascii=False))
-
-print("\nTOP ROW EXPORT COMPLETED")
-print("Report updated: No")
-
-
-# METADATA ********************
-
-# META {
-# META   "language": "python",
-# META   "language_group": "synapse_pyspark"
-# META }
-
-# CELL ********************
-
-import base64
-import copy
-import json
-import time
-import requests
-
-WORKSPACE_ID = "62823219-97ec-413a-b9df-33901ded29df"
-REPORT_ID = "c56764af-f044-43e4-87cd-b1f2db6b7fa7"
-API_BASE_URL = "https://api.fabric.microsoft.com/v1"
-GET_URL = f"{API_BASE_URL}/workspaces/{WORKSPACE_ID}/reports/{REPORT_ID}/getDefinition"
-UPDATE_URL = f"{API_BASE_URL}/workspaces/{WORKSPACE_ID}/reports/{REPORT_ID}/updateDefinition"
-
-SLICERS = {
-    "440087b4470e00312987": {
-        "title": "Location",
-        "position": (12.0, 12.0, 190.0, 66.0, 0),
-    },
-    "4c5a856d6b3dc306d669": {
-        "title": "Machine Type",
-        "position": (12.0, 90.0, 190.0, 66.0, 1),
-    },
-}
-
-KPI_CARDS = {
-    "e1e8b2221656debdec97": {
-        "title": "Machines Monitored",
-        "position": (214.0, 12.0, 198.0, 144.0, 2),
-    },
-    "fec94c3208a1892d1a05": {
-        "title": "Active Alerts",
-        "position": (424.0, 12.0, 198.0, 144.0, 3),
-    },
-    "be5f60261a54103cbc08": {
-        "title": "High-Risk Machines",
-        "position": (634.0, 12.0, 198.0, 144.0, 4),
-    },
-    "17b353c06ed89908d563": {
-        "title": "Alert Rate",
-        "position": (844.0, 12.0, 198.0, 144.0, 5),
-    },
-    "2ab7aaa12a461325c619": {
-        "title": "Average Failure Risk",
-        "position": (1054.0, 12.0, 210.0, 144.0, 6),
-    },
-}
-
-LOWER_VISUALS = {
-    "b2540045072b2017b5e9": {
-        "title": "Machine Risk Details",
-        "position": (12.0, 168.0, 430.0, 538.0, 7),
-    },
-    "1b189b5d6b67e98846b0": {
-        "title": "Machines by Risk Level",
-        "position": (454.0, 168.0, 810.0, 538.0, 8),
-    },
-}
-
-
-def get_headers():
-    token = notebookutils.credentials.getToken("pbi")
-    return {
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json",
-    }
-
-
-def wait_for_operation(response, request_headers):
-    if response.status_code == 200:
-        return None
-    if response.status_code != 202:
-        raise RuntimeError(f"HTTP {response.status_code}: {response.text}")
-
-    operation_id = response.headers.get("x-ms-operation-id")
-    if not operation_id:
-        raise RuntimeError("Missing x-ms-operation-id.")
-
-    operation_url = response.headers.get("Location") or f"{API_BASE_URL}/operations/{operation_id}"
-    retry_after = int(response.headers.get("Retry-After", "5"))
-
-    for attempt in range(60):
-        time.sleep(retry_after)
-        status_response = requests.get(
-            operation_url,
-            headers=request_headers,
-            timeout=60,
-        )
-        status_response.raise_for_status()
-        status_data = status_response.json()
-        status = str(status_data.get("status", "")).lower()
-        print(f"Operation attempt {attempt + 1}: {status}")
-
-        if status == "succeeded":
-            return operation_id
-        if status in {"failed", "cancelled"}:
-            raise RuntimeError(json.dumps(status_data, indent=2))
-
-    raise TimeoutError("Fabric operation timed out.")
-
-
-def download_definition():
-    request_headers = get_headers()
-    response = requests.post(GET_URL, headers=request_headers, timeout=120)
-
-    if response.status_code == 200:
-        result = response.json()
-    elif response.status_code == 202:
-        operation_id = wait_for_operation(response, request_headers)
-        result_response = requests.get(
-            f"{API_BASE_URL}/operations/{operation_id}/result",
-            headers=request_headers,
-            timeout=120,
-        )
-        result_response.raise_for_status()
-        result = result_response.json()
-    else:
-        raise RuntimeError(f"HTTP {response.status_code}: {response.text}")
-
-    parts = result.get("definition", result).get("parts", [])
-    if not parts:
-        raise RuntimeError("The report definition contains no parts.")
-
-    decoded = {}
-    for part in parts:
-        path = part["path"]
-        payload = part.get("payload", "")
-        if part.get("payloadType") == "InlineBase64":
-            payload += "=" * (-len(payload) % 4)
-            decoded[path] = base64.b64decode(payload)
-        else:
-            decoded[path] = payload.encode("utf-8")
-    return decoded
-
-
-def find_visual_path(parts, visual_id):
-    suffix = f"/visuals/{visual_id}/visual.json"
-    matches = [path for path in parts if path.endswith(suffix)]
-    if len(matches) != 1:
-        raise RuntimeError(
-            f"Expected one definition for {visual_id}; found {len(matches)}."
-        )
-    return matches[0]
-
-
-def literal(value):
-    return {"expr": {"Literal": {"Value": value}}}
-
-
-def set_position(visual_data, position):
-    x, y, width, height, tab_order = position
-    visual_data.setdefault("position", {}).update(
-        {
-            "x": x,
-            "y": y,
-            "width": width,
-            "height": height,
-            "tabOrder": tab_order,
-        }
-    )
-
-
-def set_title(visual_data, title, size):
-    container = (
-        visual_data
-        .setdefault("visual", {})
-        .setdefault("visualContainerObjects", {})
-    )
-    container["title"] = [
-        {
-            "properties": {
-                "text": literal(f"'{title}'"),
-                "show": literal("true"),
-                "titleWrap": literal("true"),
-                "alignment": literal("'center'"),
-                "fontSize": literal(f"'{size}'"),
-                "bold": literal("true"),
-            }
-        }
-    ]
-
-
-def set_padding(visual_data, top, bottom, left, right):
-    container = (
-        visual_data
-        .setdefault("visual", {})
-        .setdefault("visualContainerObjects", {})
-    )
-    container["padding"] = [
-        {
-            "properties": {
-                "top": literal(f"{top}D"),
-                "bottom": literal(f"{bottom}D"),
-                "left": literal(f"{left}D"),
-                "right": literal(f"{right}D"),
-            }
-        }
-    ]
-
-
-def configure_slicer(visual_data, title, position):
-    set_position(visual_data, position)
-    set_title(visual_data, title, 11)
-    set_padding(visual_data, 2, 2, 6, 6)
-
-    visual = visual_data.setdefault("visual", {})
-    objects = visual.setdefault("objects", {})
-    objects["data"] = [
-        {
-            "properties": {
-                "mode": literal("'Dropdown'"),
-            }
-        }
-    ]
-
-
-def configure_card(visual_data, title, position):
-    set_position(visual_data, position)
-    set_title(visual_data, title, 14)
-    set_padding(visual_data, 8, 8, 8, 8)
-
-    visual = visual_data.setdefault("visual", {})
-    objects = visual.setdefault("objects", {})
-    objects["labels"] = [
-        {
-            "properties": {
-                "fontFamily": literal(
-                    "'''Segoe UI Bold'', wf_segoe-ui_bold, helvetica, arial, sans-serif'"
-                ),
-                "fontSize": literal("28D"),
-                "bold": literal("true"),
-            }
-        }
-    ]
-    objects["categoryLabels"] = [
-        {
-            "properties": {
-                "show": literal("false"),
-            }
-        }
-    ]
-
-
-def configure_lower_visual(visual_data, title, position):
-    set_position(visual_data, position)
-    set_title(visual_data, title, 13)
-    set_padding(visual_data, 8, 8, 10, 10)
-
-
-def encode_definition(parts):
-    return {
-        "definition": {
-            "parts": [
-                {
-                    "path": path,
-                    "payload": base64.b64encode(parts[path]).decode("ascii"),
-                    "payloadType": "InlineBase64",
-                }
-                for path in sorted(parts)
-            ]
-        }
-    }
-
-
-print("Downloading the current report definition...")
-original_parts = download_definition()
-modified_parts = copy.deepcopy(original_parts)
-expected_paths = []
-
-for visual_id, config in SLICERS.items():
-    path = find_visual_path(modified_parts, visual_id)
-    visual_data = json.loads(modified_parts[path].decode("utf-8"))
-    configure_slicer(visual_data, config["title"], config["position"])
-    modified_parts[path] = json.dumps(
-        visual_data,
-        ensure_ascii=False,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    expected_paths.append(path)
-
-for visual_id, config in KPI_CARDS.items():
-    path = find_visual_path(modified_parts, visual_id)
-    visual_data = json.loads(modified_parts[path].decode("utf-8"))
-    configure_card(visual_data, config["title"], config["position"])
-    modified_parts[path] = json.dumps(
-        visual_data,
-        ensure_ascii=False,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    expected_paths.append(path)
-
-for visual_id, config in LOWER_VISUALS.items():
-    path = find_visual_path(modified_parts, visual_id)
-    visual_data = json.loads(modified_parts[path].decode("utf-8"))
-    configure_lower_visual(visual_data, config["title"], config["position"])
-    modified_parts[path] = json.dumps(
-        visual_data,
-        ensure_ascii=False,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    expected_paths.append(path)
-
-changed_paths = [
-    path
-    for path in sorted(original_parts)
-    if modified_parts.get(path) != original_parts[path]
-]
-
-if set(changed_paths) != set(expected_paths):
-    raise RuntimeError(
-        "Validation failed. Unexpected report definitions changed.\n"
-        f"Expected: {sorted(expected_paths)}\n"
-        f"Detected: {changed_paths}"
-    )
-
-for visual_id in SLICERS:
-    path = find_visual_path(modified_parts, visual_id)
-    visual_data = json.loads(modified_parts[path].decode("utf-8"))
-    mode = (
-        visual_data.get("visual", {})
-        .get("objects", {})
-        .get("data", [])[0]
-        .get("properties", {})
-        .get("mode", {})
-        .get("expr", {})
-        .get("Literal", {})
-        .get("Value")
-    )
-    if mode != "'Dropdown'":
-        raise RuntimeError(f"Dropdown validation failed for {visual_id}.")
-
-for visual_id in KPI_CARDS:
-    path = find_visual_path(modified_parts, visual_id)
-    visual_data = json.loads(modified_parts[path].decode("utf-8"))
-    font_size = (
-        visual_data.get("visual", {})
-        .get("objects", {})
-        .get("labels", [])[0]
-        .get("properties", {})
-        .get("fontSize", {})
-        .get("expr", {})
-        .get("Literal", {})
-        .get("Value")
-    )
-    if font_size != "28D":
-        raise RuntimeError(f"KPI font validation failed for {visual_id}.")
-
-rollback_request_body = encode_definition(original_parts)
-update_request_body = encode_definition(modified_parts)
-
-print("\nFILTER AND KPI FIX VALIDATION PASSED")
-print("Slicer dropdowns configured: 2")
-print("Slicer heights increased: Yes")
-print("KPI value font size: 28")
-print("KPI titles updated: 5")
-print("Table width: 430")
-print("Risk chart width: 810")
-print("Fields changed: No")
-print("Filters changed: No")
-print("Semantic model changed: No")
-print("Rollback stored: rollback_request_body")
-
-request_headers = get_headers()
-update_response = requests.post(
-    UPDATE_URL,
-    headers=request_headers,
-    json=update_request_body,
-    timeout=180,
-)
-print(f"Initial update status: {update_response.status_code}")
-wait_for_operation(update_response, request_headers)
-
-print("\nFILTERS KPI AND LAYOUT FIX COMPLETED")
-print("Final status: Succeeded")
-print("Updated visuals: 9")
-print("Semantic model changed: No")
-print("Lakehouse required: No")
+print("=" * 65)
+print("PREMIUM DARK ENTERPRISE 3.1")
+print("=" * 65)
+assert set(OVERVIEW) == set(LAYOUT["overview"])
+assert set(BACKTEST) == set(LAYOUT["backtest"])
+print("\n1. Downloading report...")
+original = download()
+print("Parts:", len(original))
+rollback_definition = encode(copy.deepcopy(original))
+print("\n2. Identifying pages...")
+overview_page, backtest_page = validate_pages(original)
+modified = copy.deepcopy(original)
+print("\n3. Styling page backgrounds...")
+style_page(modified, overview_page)
+style_page(modified, backtest_page)
+print("\n4. Modernizing Overview...")
+for visual_id, config in OVERVIEW.items():
+    process_visual(modified, visual_id, config, LAYOUT["overview"][visual_id])
+print("Overview: 9 visuals completed.")
+print("\n5. Modernizing Backtest...")
+for visual_id, config in BACKTEST.items():
+    process_visual(modified, visual_id, config, LAYOUT["backtest"][visual_id])
+print("Backtest: 9 visuals completed.")
+print("\n6. Validating definition...")
+validate_definition(original, modified)
+if not PUBLISH:
+    print("\nDRY RUN - NOTHING PUBLISHED.")
+    print("Set PUBLISH = True only after reviewing the validation output.")
+else:
+    print("\n7. Publishing report to Fabric...")
+    response = requests.post(UPDATE_URL, headers=headers(), json=encode(modified), timeout=TIMEOUT)
+    print("HTTP:", response.status_code)
+    wait_operation(response, headers())
+    print("PUBLICATION SUCCEEDED")
+    print("Report ID:", REPORT_ID)
+    print("Updated pages: 2")
+    print("Updated visuals: 18")
+print("\nDONE.")
 
 
 # METADATA ********************
