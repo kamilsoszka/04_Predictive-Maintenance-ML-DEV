@@ -6,7 +6,6 @@ on:
     paths:
       - "Predictive Maintenance Analytics.SemanticModel/**"
       - "Predictive Maintenance Dashboard.Report/**"
-      - "PredictiveMaintenanceReport_Designer.Notebook/**"
       - "src/pm_analytics/**"
       - "tests/test_repo_hygiene.py"
       - ".github/workflows/governance-validation.yml"
@@ -14,7 +13,6 @@ on:
     paths:
       - "Predictive Maintenance Analytics.SemanticModel/**"
       - "Predictive Maintenance Dashboard.Report/**"
-      - "PredictiveMaintenanceReport_Designer.Notebook/**"
       - "src/pm_analytics/**"
       - "tests/test_repo_hygiene.py"
 
@@ -27,13 +25,14 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run TMDL validator
-        run: python src/pm_analytics/tmdl_validator.py
+        run: python src/pm_analytics/tmdl_validator.py --strict
       - name: Export TMDL model schema
         run: python src/pm_analytics/tmdl_validator.py --export-schema tmp/model_schema.json
-
-      - name: Run PBIR and Designer validator
-        run: python src/pm_analytics/pbir_validator.py
+      - name: Run PBIR validator
+        run: python src/pm_analytics/pbir_validator.py --strict
       - name: Run repo hygiene tests
+        env:
+          PYTHONPATH: src
         run: |
           python -m pip install --upgrade pip
           python -m pip install pytest

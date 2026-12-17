@@ -61,7 +61,10 @@ def test_pbir_and_designer_validator_clean():
 
 
 def test_pbip_validator_zero_issues():
-    from pm_analytics.pbip_validator import audit_pbip_directory
+    mod = _load_module(
+        ROOT / "src" / "pm_analytics" / "pbip_validator.py", "pm_analytics_pbip_validator"
+    )
+    audit_pbip_directory = mod.audit_pbip_directory
 
     assert not (ROOT / "PredictiveMaintenanceReport_Designer.Notebook").exists()
     issues = audit_pbip_directory(ROOT)
