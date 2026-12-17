@@ -5,7 +5,7 @@
 ![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![Microsoft Fabric](https://img.shields.io/badge/Microsoft%20Fabric-Direct%20Lake%20%7C%20PBIR-118DFF)
 
-Reliability engineers and maintenance planners use this platform to prioritize daily inspections across a 100-machine fleet over a 7-day failure horizon. The Power BI dashboard separates urgent operational dispatch alerts from multi-tier risk segmentation and 30-day maintenance cost, backed by a Microsoft Fabric Lakehouse, MLflow champion governance, and automated TMDL/PBIR contract checks.
+Portfolio project on deterministic synthetic data, designed to show how reliability engineers and maintenance planners can prioritize daily inspections across a 100-machine fleet over a 7-day failure horizon. The Power BI dashboard separates urgent operational dispatch alerts from multi-tier risk segmentation and 30-day maintenance cost, backed by a Microsoft Fabric Lakehouse, MLflow champion governance, and automated TMDL/PBIR contract checks.
 
 ![Social Preview](docs/images/social_preview.png)
 
@@ -40,7 +40,7 @@ flowchart LR
 - **PR-AUC Context:** At a `6.22%` test failure rate (`168 / 2,700`), a random baseline scores `0.0622` PR-AUC; the LightGBM champion achieves `0.6358` (`~10.2x` lift).
 - **Generalization & Next Steps:** Regularization keeps the train–validation gap at `0.0918` (`0.9416 -> 0.8498`), while the further drop to `0.7832` on test likely reflects finite 100-asset sample variance and temporal drift in the final labeled window. Planned improvements: walk-forward cross-validation and probability calibration.
 - **Threshold & Cost Trade-off:** `03` maximizes validation `F1` above a `precision >= 0.25` floor, selecting `0.6374` (`83.19%` precision, `58.93%` recall; `20 FP` vs `69 FN`). Production tuning should replace `max F1` with an expected-cost objective (`C_FN * FN + C_FP * FP` or `F2`) aligned with downtime vs. inspection cost.
-- **Backtest Scope:** The 28-day history (`2026-10-09` .. `2026-11-05`, `2,800` rows) overlaps the chronological test window plus 7 unlabeled inference days; it validates production scoring grain rather than serving as an independent holdout.
+- **Backtest Scope:** The 28-day history (`2026-10-09` .. `2026-11-05`, `2,800` rows) overlaps the last 21 of the 27 test days (`2026-10-09` .. `2026-10-29`), plus 7 unlabeled inference days (`2026-10-30` .. `2026-11-05`); it validates production scoring grain rather than serving as an independent holdout.
 - **Leakage & DQ Guards:** Failure generation is capped at `REFERENCE_DATE`, training excludes the right-censored 7-day label horizon, unserviced machines preserve `NULL` recency, and MLflow enforces a single active `champion`.
 
 ## Semantic Model (TMDL) & Power BI Report (PBIR)
