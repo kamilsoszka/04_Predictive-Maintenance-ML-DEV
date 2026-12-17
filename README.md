@@ -1,255 +1,92 @@
-# Microsoft Fabric Predictive Maintenance Platform
+# Predictive Maintenance ML & BI — Microsoft Fabric Lakehouse, LightGBM & Power BI
 
-An end-to-end predictive maintenance platform built with **Microsoft Fabric Lakehouse**, **PySpark**, **Delta Lake**, **LightGBM**, **MLflow**, **Direct Lake Star Schema Semantic Model**, **Power BI**, **Programmatic PBIR (`PredictiveMaintenanceReport_Designer`)**, **DAX**, **Fabric Data Pipelines**, **GitHub Actions CI**, and **native GitHub integration**.
+[![CI - Quality, Tests & Security](https://github.com/kamilsoszka/04_Predictive-Maintenance-ML-DEV/actions/workflows/ci.yml/badge.svg)](https://github.com/kamilsoszka/04_Predictive-Maintenance-ML-DEV/actions/workflows/ci.yml)
+[![Governance - TMDL, PBIR & Hygiene](https://github.com/kamilsoszka/04_Predictive-Maintenance-ML-DEV/actions/workflows/governance-validation.yml/badge.svg)](https://github.com/kamilsoszka/04_Predictive-Maintenance-ML-DEV/actions/workflows/governance-validation.yml)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![PySpark](https://img.shields.io/badge/PySpark-Delta%20Lake-E25A1C?logo=apachespark&logoColor=white)
+![Microsoft Fabric](https://img.shields.io/badge/Microsoft%20Fabric-Direct%20Lake%20%7C%20PBIR-118DFF)
 
-The platform forecasts 7-day machine failure risk from 15-minute industrial telemetry using deterministic Medallion processing, leakage-aware daily feature engineering, chronological model evaluation, version-bound decision thresholds, 28-day idempotent batch backtesting, star-schema Direct Lake modeling, and automated 2-page PBIR deployment via the Microsoft Fabric REST API.
+An end-to-end **Predictive Maintenance** platform built on **Microsoft Fabric** using **PySpark Medallion Delta tables**, **LightGBM + MLflow champion lifecycle governance**, a **Direct Lake Star Schema Semantic Model (TMDL)**, and a **100% code-defined Power BI Report (PBIR)** — backed by **Ruff**, **Pytest + Chispa**, and strict **TMDL/PBIR contract validators** in GitHub Actions.
 
-![Predictive Maintenance Dashboard](docs/images/Predictive%20Maintenance%20Dashboard.png)
+![Social Preview](docs/images/social_preview.png)
 
-![28-Day Backtest & Alerts](docs/images/28-Day%20Backtest%20&%20Alerts.png)
-
-> [!NOTE]
-> This project uses deterministic synthetic telemetry with controlled failure-degradation profiles to demonstrate end-to-end ML and BI engineering in Microsoft Fabric. Model metrics reflect controlled benchmark behavior rather than production industrial equipment.
-
----
-
-## Business objective
-
-Estimate 7-day machine failure probability and support maintenance teams with:
-
-- fleet-wide health monitoring (`100` machines, 180 days of 15-minute telemetry)
-- probability-based risk ranking and inspection prioritization (`Machine Risk Rank`)
-- clear separation between continuous probability, operational risk bands, and strict binary model alerts
-- historical 28-day alert backtesting (`gold_failure_predictions_history`) alongside 30-day maintenance cost visibility
-
----
-
-## Architecture overview
+## Architecture
 
 ```mermaid
 flowchart LR
-    A[Deterministic Telemetry<br/>1.728M Bronze Rows] --> B[Silver Validation<br/>Range, Uniqueness & Orphan Checks]
-    B --> C[Gold Daily Features<br/>17,900 Machine-Days]
-    C --> D[Chronological Split<br/>70% Train / 15% Val / 15% Test]
-    D --> E[LightGBM + scikit-learn<br/>MLflow Tracking & Registry]
-    E --> F[Champion Version<br/>deployment_status = champion<br/>threshold = 0.7203]
-    F --> G[Idempotent Batch Backtest<br/>gold_failure_predictions_history]
-    G --> H[Reporting Star Schema<br/>gold_maintenance_risk_current<br/>gold_dim_machine & gold_dim_date]
-    H --> I[Direct Lake Semantic Model<br/>1:* Single Relationships & DAX]
-    I --> J[2-Page Power BI Dashboard<br/>PBIR + REST API Automation]
+    B["Bronze Delta<br/>1.73M telemetry • 100 machines"] --> S["Silver Delta + DQ Gate<br/>Quarantine & silver_dq_metrics"]
+    S --> G1["Gold Daily Features<br/>17,900 rows • 7d horizon"]
+    G1 --> ML["LightGBM + MLflow<br/>Chronological split • v8 Champion"]
+    ML --> G2["Gold 28d Scoring History<br/>2,800 rows • 100 assets x 28d"]
+    G2 --> G3["Gold Current Snapshot & Dims<br/>gold_dim_machine • gold_dim_date"]
+    G3 --> SM["Direct Lake Semantic Model<br/>TMDL Star Schema"]
+    SM --> BI["Power BI Report (PBIR)<br/>Desktop + Mobile • Fluent2"]
 ```
 
-End-to-end execution is orchestrated by `pl_predictive_maintenance_e2e` (`00` → `05` notebooks + Semantic Model refresh), while `.github/workflows/ci.yml` runs automated unit tests (`tests/test_feature_logic.py`) on push and pull requests.
+## Verified Pipeline & Model Results (`2026-11-05` Snapshot)
 
----
+| Layer / Artifact | Verified Metric | Value |
+| :--- | :--- | :--- |
+| **Silver DQ Gate (`01`)** | `silver_machine_telemetry` / `silver_quarantine_telemetry` | `1,728,000` valid / `0` quarantined (`4/4 dq_passed`) |
+| **Gold Features (`02`)** | `gold_machine_features_daily` | `17,900` rows (`2026-05-11` .. `2026-11-05`, `100` machines) |
+| **Training (`03`, MLflow `v8`)** | Train / Validation / Test ROC-AUC | `0.9416` / `0.8498` / `0.7832` (`train - val gap = 0.0918`) |
+| **Validation (`03`, 2,500 rows)** | PR-AUC / F1 / Precision / Recall | `0.6996` (`~11.4x` vs `6.12%` pos. rate) / `0.7619` / `0.8667` / `0.6797` |
+| **Test Set (`03`, 2,700 rows)** | PR-AUC / F1 / Precision / Recall | `0.6358` (`~10.2x` vs `6.22%` pos. rate) / `0.6899` / `0.8319` / `0.5893` |
+| **Test Confusion Matrix** | `TP` / `FP` / `FN` / `TN` (`threshold = 0.6374`) | `99` / `20` / `69` / `2,512` (`119` alerts across `27` test days) |
+| **Batch Scoring (`04`)** | `gold_failure_predictions_history` (28d) | `2,800` rows (`121` alerts, `4.32%` alert rate) |
+| **Current Snapshot (`05`)** | `gold_maintenance_risk_current` (`2026-11-05`) | `100` machines • `6` active alerts (`6.00%`) • `9` High+Critical |
+| **Risk Distribution (`05`)** | Critical / High / Medium / Low | `6` / `3` / `47` / `44` |
 
-## Fabric workspace items
+## Modeling Methodology, Evaluation Caveats & Next Improvements
 
-| Fabric item | Type | Purpose |
-|---|---|---|
-| `pl_predictive_maintenance_e2e` | Data Pipeline | Orchestrates notebooks `00`–`05` and refreshes the Direct Lake semantic model |
-| `00_generate_demo_data_fabric` | Notebook | Generates deterministic synthetic Bronze data (fixed reference `2026-11-06 14:00:00 UTC`) |
-| `01_silver_transformation_fabric` | Notebook | Standardizes types, validates sensor ranges, and enforces uniqueness/orphan rules |
-| `02_feature_engineering_fabric` | Notebook | Builds leakage-aware daily Gold features (`gold_machine_features_daily`) |
-| `03_model_training_fabric` | Notebook | Runs chronological split, trains LightGBM, tunes threshold, and tags `champion` |
-| `03_model_training_fabric` | ML Experiment | Tracks training, validation, and test metrics in MLflow |
-| `04_batch_scoring_fabric` | Notebook | Loads `champion` model + threshold (`0.7203`) and writes 28-day idempotent backtest (`gold_failure_predictions_history`) |
-| `05_reporting_layer_fabric` | Notebook | Builds `gold_maintenance_risk_current` snapshot and star-schema dimensions (`gold_dim_machine`, `gold_dim_date`) |
-| `PredictiveMaintenanceReport_Designer` | Notebook | Inspects, validates, modifies, and deploys PBIR definitions via Fabric REST API |
-| `lh_predictive_maintenance` | Lakehouse | Stores Bronze, Silver, Gold, prediction history, dimensions, and current snapshot tables |
-| `predictive_maintenance_lightgbm` | ML Model | Stores versioned LightGBM pipelines and deployment tags |
-| `Predictive Maintenance Analytics` | Semantic Model | Direct Lake Star Schema (`1:*`, `Single`) with current, backtest 28d, cost 30d, and ranking DAX measures |
-| `Predictive Maintenance Dashboard` | Report (PBIR) | 2-page Power BI report: operational risk snapshot & 28-day backtest alert monitoring |
+- **PR-AUC Baseline Context:** On the untouched chronological test split (`168` failures out of `2,700` machine-days, `6.22%` base rate), a random classifier scores **`0.0622` PR-AUC** — the regularized LightGBM champion reaches **`0.6358` (~10.2× lift)**.
+- **Generalization & Temporal Drift (`0.9416` -> `0.8498` -> `0.7832`):** Stronger L1/L2 regularization (`reg_alpha=1.0`, `reg_lambda=5.0`, `num_leaves=8`, `min_child_samples=150`) keeps the train–validation gap controlled (`0.0918`), while the remaining validation-to-test drop reflects finite 100-asset sample variance and temporal drift in the final 27-day labeled window. Planned next steps: expanding walk-forward cross-validation and isotonic/Platt probability calibration.
+- **Threshold Policy & Cost Trade-off:** `03` optimizes validation `F1` subject to a floor guardrail (`precision >= 0.25`), selecting `threshold = 0.6374` (`83.19%` test precision, `58.93%` recall; `20 FP` vs `69 FN`). Because `max F1` dominates far above the `0.25` floor, production deployment should replace `max F1` with an explicit cost-weighted objective (`C_FN * FN + C_FP * FP` or `F2`) calibrated to unplanned downtime vs. inspection cost and maintenance crew capacity.
+- **28-Day Backtest Scope (Not an Independent Holdout):** `gold_failure_predictions_history` (`2026-10-09` .. `2026-11-05`, `2,800` rows, `121` alerts) overlaps the chronological test window (`119` alerts up to `labeled_cutoff_date`) plus the final 7 unlabeled inference days (including `6` active alerts on `2026-11-05`). It verifies production batch-scoring grain and idempotency rather than acting as a separate out-of-sample evaluation.
 
----
+## Engineering Hardening & Data Integrity
 
-## Data pipeline & Medallion layers
+- **Zero Future / Label Leakage:** `00_generate_demo_data_fabric` caps failure events at `REFERENCE_DATE`; `03_model_training_fabric` trims the final 7-day right-censored window (`labeled_cutoff_date`) before chronological splits.
+- **Explicit Missing Maintenance Semantics:** `02_feature_engineering_fabric` preserves `NULL` in `days_since_last_maintenance` when `has_maintenance_history == 0` instead of masking unserviced assets as `0`.
+- **Silver DQ & Quarantine:** `01_silver_transformation_fabric` routes invalid records to `silver_quarantine_telemetry` and logs pass/fail ratios to `silver_dq_metrics`.
+- **Single-Champion MLflow Governance:** `03` atomically demotes all prior versions to `archived` and asserts `champions == [new_version]`; `04` refuses to score if more or fewer than one `champion` exists.
 
-### 1. Bronze & Silver (`1,728,000` telemetry rows)
+## Semantic Model (TMDL) & Power BI Report (PBIR)
 
-- **Deterministic generation:** Fixed reference timestamp (`2026-11-06 14:00:00 UTC`) guarantees reproducible identifiers and date windows.
-- **Silver quality gates:** Enforces schema casting, future-date checks, duplicate rejection on `telemetry_id` and `(machine_id, telemetry_timestamp)`, orphan checks, and physical sensor bounds.
+- **Direct Lake Star Schema:** 5 tables (`gold_dim_machine`, `gold_dim_date` with `dataCategory: Time`, `gold_machine_features_daily`, `gold_failure_predictions_history`, `gold_maintenance_risk_current`), `__PBI_TimeIntelligenceEnabled = 0`, and `summarizeBy: none` on fact columns.
+- **Explicit DAX Contracts:** All KPIs use formatted explicit measures; `Machine Risk Rank` uses `ISINSCOPE` + `HASONEVALUE` guards and `REMOVEFILTERS` for a fleet-wide `1..100` rank with blank Total rows.
+- **100% Code-Defined PBIR:** `Fluent2-CY26SU11` light executive theme, dynamic `Snapshot Context Banner`, `PageNavigation` action buttons, semantic risk bar colors (`CRITICAL` `#C62828`, `HIGH` `#EF6C00`, `MEDIUM` `#F9A825`, `LOW` `#2E7D32`), zero implicit aggregations, zero orphaned filters, and dedicated `mobile.json` layouts on all visuals.
 
-| Layer tables | Rows |
-|---|---:|
-| `bronze_machine_master` / `silver_machine_master` | 100 |
-| `bronze_failure_events` / `silver_failure_events` | 150 |
-| `bronze_maintenance_events` / `silver_maintenance_events` | 300 |
-| `bronze_machine_telemetry` / `silver_machine_telemetry` | 1,728,000 |
+| Fleet Risk Overview | 28-Day Backtest & Alerts |
+| :---: | :---: |
+| ![Fleet Risk](docs/images/Predictive%20Maintenance%20Dashboard.png) | ![Backtest](docs/images/28-Day%20Backtest%20%26%20Alerts.png) |
 
-### 2. Gold feature engineering (`gold_machine_features_daily`)
-
-Produces one record per machine and complete day (incomplete days are explicitly excluded). Features include daily sensor aggregations, 1-day deltas, 7-day rolling averages, 30-day maintenance count/duration/cost, `days_since_last_maintenance`, machine metadata, and the 7-day forward failure target.
-
-| Metric | Value |
-|---|---:|
-| Machine-day rows | 17,900 |
-| Machines | 100 |
-| Positive target rows | 1,044 (`5.83%`) |
-
-Leakage verification confirms that failure IDs, failure dates, helper degradation signals, and future-event columns are excluded from model inputs.
-
----
-
-## Model training, threshold policy & evaluation
-
-`03_model_training_fabric` applies a **chronological 70% / 15% / 15% split** across feature dates to prevent temporal leakage across neighboring machine-days.
-
-- **Pipeline:** `ColumnTransformer` (median numeric imputation + `OneHotEncoder(handle_unknown="ignore")`) + `LGBMClassifier(class_weight="balanced")`
-- **Threshold policy:** Maximize validation F1 subject to `precision >= 0.25`
-- **Model governance:** Promotion uses MLflow model-version tags (`deployment_status = champion` and `decision_threshold = 0.7203`)
-
-### Chronological evaluation results (`lightgbm_champion`)
-
-| Metric | Validation set | Test set |
-|---|---:|---:|
-| PR AUC | 0.5842 | 0.6075 |
-| ROC AUC | 0.7626 | 0.7633 |
-| Precision | 83.51% | 86.90% |
-| Recall | 52.60% | 54.89% |
-| F1 score | 0.6454 | 0.6728 |
-| Confusion matrix (`TP / FP / TN / FN`) | `81 / 16 / 2,430 / 73` | `73 / 11 / 2,656 / 60` |
-
-- **Train ROC AUC:** `0.9774` (**Train–Validation gap:** `0.2148`)
-- **Selected decision threshold:** `0.7203`
-
----
-
-## Batch scoring, 28-day backtest & reporting contract
-
-`04_batch_scoring_fabric` (`REFERENCE_DATE = "2026-11-06"`, `BACKTEST_DAYS = 28`) loads the `champion` model version, verifies feature schema and freshness, scores the 28-day backtest window across all `100` machines, and merges outputs idempotently into `gold_failure_predictions_history` (keyed by `machine_id`, `feature_date`, `model_version`, `decision_threshold`).
-
-`05_reporting_layer_fabric` selects the deterministic latest snapshot per machine (`feature_date DESC, prediction_timestamp_utc DESC`) into `gold_maintenance_risk_current` and builds star-schema dimensions `gold_dim_machine` (`100` rows) and `gold_dim_date` (`179` rows), strictly separating:
-
-- **`failure_probability`** — continuous 7-day failure probability
-- **`risk_level`** — operational inspection band (`LOW < 20%`, `MEDIUM 20–40%`, `HIGH 40–70%`, `CRITICAL >= 70%`)
-- **`model_alert`** — binary flag governed by the version-bound `decision_threshold` (`0.7203`)
-
-### Current validated snapshot (`gold_maintenance_risk_current`)
-
-| Metric | Result |
-|---|---:|
-| Machines monitored | 100 |
-| Active model alerts (`probability >= 0.7203`) | 0 (`0.00%`) |
-| Average failure probability | 26.05% |
-| `LOW` / `MEDIUM` / `HIGH` / `CRITICAL` | `33 / 57 / 10 / 0` |
-| Total 30-day fleet maintenance cost | `115,012.00` |
-
-> Zero active alerts on the single latest day is an expected outcome under the strict `0.7203` precision-calibrated threshold when the highest current machine probabilities fall within the `HIGH` band (`40%–70%`) rather than `CRITICAL` (`>= 70%`).
-
-### 28-Day Backtest results (`gold_failure_predictions_history`)
-
-| Metric | Result |
-|---|---:|
-| Scored machine-day records | 3,100 |
-| Alerts triggered (`probability >= 0.7203`) | 84 (`2.71%`) |
-| Distinct machines flagged | 16 |
-| Average failure probability (28d) | 28.41% |
-
----
-
-## Semantic model (Star Schema) & DAX measures
-
-`Predictive Maintenance Analytics.SemanticModel` uses Direct Lake with a governed **Star Schema** (`1:*`, `Single` cross-filtering):
-
-- **Dimensions:** `gold_dim_machine` (`100` machines), `gold_dim_date` (`179` dates)
-- **Facts:** `gold_maintenance_risk_current`, `gold_failure_predictions_history`, `gold_machine_features_daily`, `gold_failure_predictions`
-
-Core governed DAX measures:
-
-```DAX
--- Current snapshot & ranking
-Total Machines Current =
-DISTINCTCOUNT(gold_maintenance_risk_current[machine_id])
-
-Model Alert Rate =
-DIVIDE(SUM(gold_maintenance_risk_current[model_alert]), [Total Machines Current], 0)
-
-Avg Failure Probability Current =
-AVERAGE(gold_maintenance_risk_current[failure_probability])
-
-Total Maintenance Cost 30d =
-SUM(gold_maintenance_risk_current[maintenance_cost_30d])
-
-Machine Risk Rank =
-IF(
-    NOT ISBLANK(MAX(gold_maintenance_risk_current[failure_probability])),
-    RANKX(
-        ALLSELECTED(gold_dim_machine[machine_id]),
-        CALCULATE(MAX(gold_maintenance_risk_current[failure_probability])),
-        ,
-        DESC,
-        DENSE
-    )
-)
-
--- 28-day backtest
-History Scored Records 28d =
-COUNTROWS(gold_failure_predictions_history)
-
-History Alerts 28d =
-SUM(gold_failure_predictions_history[model_alert])
-
-History Alert Rate 28d =
-DIVIDE([History Alerts 28d], [History Scored Records 28d], 0)
-
-History Machines With Alerts 28d =
-CALCULATE(
-    DISTINCTCOUNT(gold_failure_predictions_history[machine_id]),
-    gold_failure_predictions_history[model_alert] = 1
-)
-```
-
----
-
-## Power BI dashboard & PBIR automation
-
-`Predictive Maintenance Dashboard.Report` is managed programmatically via the Microsoft Fabric REST API (`getDefinition` → decode InlineBase64 PBIR JSON → validate visual IDs, fields, filters, and coordinates → `updateDefinition`):
-
-- **Page 1 — `Predictive Maintenance Dashboard`:**
-  - **KPIs:** `Machines Monitored`, `Active Alerts`, `High-Risk Machines`, `Alert Rate`, `Average Failure Risk`
-  - **Star-schema slicers:** `Location`, `Machine Type` (`gold_dim_machine`)
-  - **Visuals:** `Machine Risk Details` table and `Machines by Risk Level` horizontal bar chart
-- **Page 2 — `28-Day Backtest & Alerts`:**
-  - **KPIs:** `Scored Records (28d)`, `Alerts Triggered (28d)`, `Machines Flagged (28d)`, `Backtest Alert Rate (28d)`, `Avg Failure Risk (28d)`
-  - **Visuals:** `Daily Model Alerts (28-Day Backtest)` column chart (`gold_dim_date`) and `28-Day Alerts, 30d Maint Cost & Risk Rank` table
-
----
-
-## Repository structure
+## Repository Structure
 
 ```text
-04_Predictive-Maintenance-ML-DEV/
-├── .github/workflows/ci.yml
-├── tests/test_feature_logic.py
-├── 00_generate_demo_data_fabric.Notebook/
-├── 01_silver_transformation_fabric.Notebook/
-├── 02_feature_engineering_fabric.Notebook/
-├── 03_model_training_fabric.Notebook/
-├── 03_model_training_fabric.MLExperiment/
-├── 04_batch_scoring_fabric.Notebook/
-├── 05_reporting_layer_fabric.Notebook/
-├── PredictiveMaintenanceReport_Designer.Notebook/
-├── lh_predictive_maintenance.Lakehouse/
-├── predictive_maintenance_lightgbm.MLModel/
+├── .github/workflows/
+│   ├── ci.yml                               # Ruff, Pytest (unit + Chispa + PBIP/TMDL)
+│   └── governance-validation.yml            # Strict TMDL/PBIR schema & hygiene gates
+├── 00_generate_demo_data_fabric.Notebook/   # Synthetic telemetry & failure generation
+├── 01_silver_transformation_fabric.Notebook/# DQ gates, quarantine & silver_dq_metrics
+├── 02_feature_engineering_fabric.Notebook/  # Rolling 7d/1d features & NULL-safe recency
+├── 03_model_training_fabric.Notebook/       # Chronological LightGBM & MLflow lifecycle
+├── 04_batch_scoring_fabric.Notebook/        # Champion scoring & 2,800-row 28d backtest
+├── 05_reporting_layer_fabric.Notebook/      # Current risk snapshot & Gold dimensions
+├── pl_predictive_maintenance_e2e.DataPipeline/
 ├── Predictive Maintenance Analytics.SemanticModel/
 ├── Predictive Maintenance Dashboard.Report/
-├── pl_predictive_maintenance_e2e.DataPipeline/
-├── docs/
-│   └── images/
-│       ├── Predictive Maintenance Dashboard.png
-│       └── 28-Day Backtest & Alerts.png
-├── LICENSE
-└── README.md
+├── src/pm_analytics/                        # domain.py, spark_transforms.py, pbip/tmdl/pbir validators
+└── tests/                                   # 34 unit, Chispa Spark, and repo hygiene tests
 ```
 
----
+## Quickstart (Local CI & Verification)
 
-## Limitations
-
-- Synthetic telemetry with injected degradation signals is used for demonstration and reproducibility; performance does not represent real industrial machinery.
-- The current scoring snapshot represents a single latest complete feature date (`100` machines); under the strict `0.7203` threshold, high-risk machines (`10`) fall below the binary alert cutoff on the latest day while `84` alerts appear across the 28-day backtest window.
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev,spark]"
+ruff check src tests && ruff format --check src tests
+python src/pm_analytics/tmdl_validator.py --strict
+python src/pm_analytics/pbir_validator.py --strict
+pytest -v
+```
