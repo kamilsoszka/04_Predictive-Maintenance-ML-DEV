@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "773932f23bc74115b321",
   "position": {
-    "x": 684.0,
-    "y": 168.0,
+    "x": 644.0,
+    "y": 196.0,
     "z": 8000,
-    "height": 538.0,
-    "width": 580.0,
+    "height": 512.0,
+    "width": 624.0,
     "tabOrder": 8
   },
   "visual": {
@@ -171,13 +171,83 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "115D"
+                  "Value": "88D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold_dim_machine.machine_id"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "108D"
                 }
               }
             }
           },
           "selector": {
             "metadata": "gold_dim_machine.machine_type"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "92D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold_failure_predictions_history.History Alerts 28d"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "94D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold_failure_predictions_history.History Avg Failure Probability 28d"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "118D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold_maintenance_risk_current.Total Maintenance Cost 30d"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "64D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold_maintenance_risk_current.Machine Risk Rank"
           }
         }
       ]
@@ -331,65 +401,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "8bfb06dd1cd781418447",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "gold_maintenance_risk_current"
-              }
-            },
-            "Property": "machine_id"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "b0cb7982b572d1ea8991",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "gold_maintenance_risk_current"
-              }
-            },
-            "Property": "risk_level"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "2b13b20e7819d0954700",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "gold_maintenance_risk_current"
-              }
-            },
-            "Property": "model_alert"
-          }
-        },
-        "type": "Advanced"
-      },
-      {
-        "name": "1d2a0d6a62d5d29ee303",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "gold_maintenance_risk_current"
-              }
-            },
-            "Property": "failure_probability"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
   }
 }

@@ -3,9 +3,9 @@
   "name": "fec94c3208a1892d1a05",
   "position": {
     "x": 424.0,
-    "y": 12.0,
+    "y": 68.0,
     "z": 1000,
-    "height": 144.0,
+    "height": 116.0,
     "width": 198.0,
     "tabOrder": 3
   },
@@ -17,22 +17,17 @@
           "projections": [
             {
               "field": {
-                "Aggregation": {
+                "Measure": {
                   "Expression": {
-                    "Column": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "gold_maintenance_risk_current"
-                        }
-                      },
-                      "Property": "model_alert"
+                    "SourceRef": {
+                      "Entity": "gold_maintenance_risk_current"
                     }
                   },
-                  "Function": 0
+                  "Property": "Active Alerts Current"
                 }
               },
-              "queryRef": "Sum(gold_maintenance_risk_current.model_alert)",
-              "nativeQueryRef": "Sum of model_alert"
+              "queryRef": "gold_maintenance_risk_current.Active Alerts Current",
+              "nativeQueryRef": "Active Alerts Current"
             }
           ]
         }
@@ -41,18 +36,13 @@
         "sort": [
           {
             "field": {
-              "Aggregation": {
+              "Measure": {
                 "Expression": {
-                  "Column": {
-                    "Expression": {
-                      "SourceRef": {
-                        "Entity": "gold_maintenance_risk_current"
-                      }
-                    },
-                    "Property": "model_alert"
+                  "SourceRef": {
+                    "Entity": "gold_maintenance_risk_current"
                   }
                 },
-                "Function": 0
+                "Property": "Active Alerts Current"
               }
             },
             "direction": "Descending"
@@ -346,18 +336,13 @@
       {
         "name": "f81632f931288db571dc",
         "field": {
-          "Aggregation": {
+          "Measure": {
             "Expression": {
-              "Column": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "gold_maintenance_risk_current"
-                  }
-                },
-                "Property": "model_alert"
+              "SourceRef": {
+                "Entity": "gold_maintenance_risk_current"
               }
             },
-            "Function": 0
+            "Property": "Active Alerts Current"
           }
         },
         "type": "Advanced"

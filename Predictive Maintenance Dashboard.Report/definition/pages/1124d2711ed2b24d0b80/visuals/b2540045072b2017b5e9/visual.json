@@ -3,10 +3,10 @@
   "name": "b2540045072b2017b5e9",
   "position": {
     "x": 12.0,
-    "y": 168.0,
+    "y": 196.0,
     "z": 8000,
-    "height": 538.0,
-    "width": 430.0,
+    "height": 512.0,
+    "width": 506.0,
     "tabOrder": 7
   },
   "visual": {
@@ -20,31 +20,31 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "gold_maintenance_risk_current"
+                      "Entity": "gold_dim_machine"
                     }
                   },
                   "Property": "machine_id"
                 }
               },
-              "queryRef": "gold_maintenance_risk_current.machine_id",
+              "queryRef": "gold_dim_machine.machine_id",
               "nativeQueryRef": "Machine ID",
               "displayName": "Machine ID"
             },
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
                       "Entity": "gold_maintenance_risk_current"
                     }
                   },
-                  "Property": "failure_probability"
+                  "Property": "Failure Probability Current"
                 }
               },
-              "queryRef": "Sum(gold_maintenance_risk_current.failure_probability)",
-              "nativeQueryRef": "Failure Probability",
-              "displayName": "Failure Probability",
-              "format": "0.00 %;-0.00 %;0.00 %"
+              "queryRef": "gold_maintenance_risk_current.Failure Probability Current",
+              "nativeQueryRef": "Failure Prob",
+              "displayName": "Failure Prob",
+              "format": "0.0 %;-0.0 %;0.0 %"
             },
             {
               "field": {
@@ -63,18 +63,35 @@
             },
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
                       "Entity": "gold_maintenance_risk_current"
                     }
                   },
-                  "Property": "model_alert"
+                  "Property": "Active Alerts Current"
                 }
               },
-              "queryRef": "gold_maintenance_risk_current.model_alert",
+              "queryRef": "gold_maintenance_risk_current.Active Alerts Current",
               "nativeQueryRef": "Model Alert",
-              "displayName": "Model Alert"
+              "displayName": "Model Alert",
+              "format": "0"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold_maintenance_risk_current"
+                    }
+                  },
+                  "Property": "Machine Risk Rank"
+                }
+              },
+              "queryRef": "gold_maintenance_risk_current.Machine Risk Rank",
+              "nativeQueryRef": "Rank",
+              "displayName": "Rank",
+              "format": "0"
             }
           ]
         }
@@ -83,13 +100,13 @@
         "sort": [
           {
             "field": {
-              "Column": {
+              "Measure": {
                 "Expression": {
                   "SourceRef": {
                     "Entity": "gold_maintenance_risk_current"
                   }
                 },
-                "Property": "model_alert"
+                "Property": "Failure Probability Current"
               }
             },
             "direction": "Descending"
@@ -138,13 +155,69 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "99.57473334256822D"
+                  "Value": "92D"
                 }
               }
             }
           },
           "selector": {
-            "metadata": "Sum(gold_maintenance_risk_current.failure_probability)"
+            "metadata": "gold_dim_machine.machine_id"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "96D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold_maintenance_risk_current.Failure Probability Current"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "86D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold_maintenance_risk_current.risk_level"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "104D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold_maintenance_risk_current.Active Alerts Current"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "64D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold_maintenance_risk_current.Machine Risk Rank"
           }
         }
       ]
@@ -298,65 +371,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "8bfb06dd1cd781418447",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "gold_maintenance_risk_current"
-              }
-            },
-            "Property": "machine_id"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "b0cb7982b572d1ea8991",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "gold_maintenance_risk_current"
-              }
-            },
-            "Property": "risk_level"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "2b13b20e7819d0954700",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "gold_maintenance_risk_current"
-              }
-            },
-            "Property": "model_alert"
-          }
-        },
-        "type": "Advanced"
-      },
-      {
-        "name": "1d2a0d6a62d5d29ee303",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "gold_maintenance_risk_current"
-              }
-            },
-            "Property": "failure_probability"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
   }
 }

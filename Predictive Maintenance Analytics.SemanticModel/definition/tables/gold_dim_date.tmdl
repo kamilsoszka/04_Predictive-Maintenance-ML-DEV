@@ -1,4 +1,5 @@
 table gold_dim_date
+	dataCategory: Time
 	lineageTag: d805ee56-7ff7-47c2-9644-89f92abcd9fd
 	sourceLineageTag: [dbo].[gold_dim_date]
 

@@ -10,6 +10,7 @@ table gold_maintenance_risk_current
 				0
 			)
 		lineageTag: 0bb2e65d-f1f3-452c-8ea9-6d378dc4be84
+		formatString: 0.0%
 
 		changedProperty = Name
 
@@ -60,9 +61,19 @@ table gold_maintenance_risk_current
 		formatString: #,0.00
 		lineageTag: 9190daef-3aca-48da-a9ab-289a0d119efa
 
-	measure 'Machine Risk Rank' = IF(NOT ISBLANK(MAX(gold_maintenance_risk_current[failure_probability])), RANKX(ALLSELECTED(gold_dim_machine[machine_id]), CALCULATE(MAX(gold_maintenance_risk_current[failure_probability])), , DESC, DENSE))
+	measure 'Machine Risk Rank' = IF(ISINSCOPE(gold_dim_machine[machine_id]) && NOT ISBLANK(MAX(gold_maintenance_risk_current[failure_probability])), RANKX(ALLSELECTED(gold_dim_machine[machine_id]), CALCULATE(MAX(gold_maintenance_risk_current[failure_probability])), , DESC, DENSE))
 		formatString: 0
 		lineageTag: 6dd14c30-5471-4f66-bbfb-1607fb5974ea
+
+	measure 'Failure Probability Current' = AVERAGE(gold_maintenance_risk_current[failure_probability])
+		formatString: 0.0%
+		lineageTag: 79502f55-3606-5dbd-8ea1-007a5c23b327
+
+	measure 'Snapshot Context Banner' = "Snapshot: " & FORMAT(MAX(gold_maintenance_risk_current[feature_date]), "yyyy-MM-dd") & "  |  Champion Model: v" & MAX(gold_maintenance_risk_current[model_version]) & "  |  Alert Threshold: " & FORMAT(MAX(gold_maintenance_risk_current[decision_threshold]), "0.0%")
+		lineageTag: 23cad8c5-e08a-5ab4-bb72-9ec7af1f6a53
+
+	measure 'Risk Level Color' = SWITCH(SELECTEDVALUE(gold_maintenance_risk_current[risk_level]), "CRITICAL", "#B42318", "HIGH", "#E66C37", "MEDIUM", "#D9B300", "LOW", "#107C10", "#605E5C")
+		lineageTag: b218e9b4-db8d-569b-9767-67644def8675
 
 	column machine_id
 		dataType: string
@@ -137,6 +148,7 @@ table gold_maintenance_risk_current
 		sourceLineageTag: risk_level
 		summarizeBy: none
 		sourceColumn: risk_level
+		sortByColumn: risk_level_order
 
 		annotation SummarizationSetBy = Automatic
 
@@ -358,6 +370,23 @@ table gold_maintenance_risk_current
 		sourceColumn: prediction_timestamp_utc
 
 		annotation SummarizationSetBy = Automatic
+
+	column has_maintenance_history
+		dataType: int64
+		formatString: 0
+		lineageTag: 3bf8df08-2af3-5cfd-b35c-c28ba7d2afeb
+		sourceLineageTag: has_maintenance_history
+		summarizeBy: none
+		sourceColumn: has_maintenance_history
+
+	column risk_level_order
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: c1d89f19-003b-5712-8d6d-a99c49866762
+		sourceLineageTag: risk_level_order
+		summarizeBy: none
+		sourceColumn: risk_level_order
 
 	partition gold_maintenance_risk_current = entity
 		mode: directLake

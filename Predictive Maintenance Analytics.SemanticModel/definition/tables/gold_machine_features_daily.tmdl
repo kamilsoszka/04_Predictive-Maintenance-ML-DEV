@@ -63,7 +63,7 @@ table gold_machine_features_daily
 		formatString: 0
 		lineageTag: c3ef5aa0-c194-4de5-ae10-2c466ddd49ac
 		sourceLineageTag: machine_age_days
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: machine_age_days
 
 		annotation SummarizationSetBy = Automatic
@@ -73,7 +73,7 @@ table gold_machine_features_daily
 		formatString: 0
 		lineageTag: a6713609-8522-4c40-9c47-92c6a17cf648
 		sourceLineageTag: telemetry_sample_count
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: telemetry_sample_count
 
 		annotation SummarizationSetBy = Automatic
@@ -82,7 +82,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 816ef001-dfb9-438c-9fd9-c9eae64c2247
 		sourceLineageTag: temperature_avg
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: temperature_avg
 
 		annotation SummarizationSetBy = Automatic
@@ -93,7 +93,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 6a358629-3db4-4139-8d44-70605ff99cd2
 		sourceLineageTag: temperature_min
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: temperature_min
 
 		annotation SummarizationSetBy = Automatic
@@ -104,7 +104,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: cf0a7574-1d66-466d-816c-f688f4c7fb5e
 		sourceLineageTag: temperature_max
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: temperature_max
 
 		annotation SummarizationSetBy = Automatic
@@ -115,7 +115,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: a63c9d61-ba08-4649-83c4-ca418a3bcfef
 		sourceLineageTag: temperature_std
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: temperature_std
 
 		annotation SummarizationSetBy = Automatic
@@ -126,7 +126,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 726d43d2-12fa-4482-9bb3-43d525fc46fd
 		sourceLineageTag: vibration_avg
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: vibration_avg
 
 		annotation SummarizationSetBy = Automatic
@@ -137,7 +137,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 1ae19ae8-928d-4aab-a68d-7ba7a409c78e
 		sourceLineageTag: vibration_max
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: vibration_max
 
 		annotation SummarizationSetBy = Automatic
@@ -148,7 +148,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 457b4b1b-31a7-402e-babb-144e8561c202
 		sourceLineageTag: vibration_std
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: vibration_std
 
 		annotation SummarizationSetBy = Automatic
@@ -159,7 +159,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 437f334f-ac82-46ab-9e3d-7f0210562095
 		sourceLineageTag: pressure_avg
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: pressure_avg
 
 		annotation SummarizationSetBy = Automatic
@@ -170,7 +170,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 383317d5-e9b2-4196-b5e6-a6f3193ee1fa
 		sourceLineageTag: pressure_min
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: pressure_min
 
 		annotation SummarizationSetBy = Automatic
@@ -181,7 +181,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: ca6b6842-b859-4d4b-a717-3df376f06c0e
 		sourceLineageTag: pressure_std
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: pressure_std
 
 		annotation SummarizationSetBy = Automatic
@@ -192,7 +192,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 77792299-ba85-486b-9c7c-f47018b0811f
 		sourceLineageTag: rotation_speed_avg
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: rotation_speed_avg
 
 		annotation SummarizationSetBy = Automatic
@@ -203,7 +203,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: a4efeebc-1b12-48ef-a156-284812d31778
 		sourceLineageTag: rotation_speed_std
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: rotation_speed_std
 
 		annotation SummarizationSetBy = Automatic
@@ -214,7 +214,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: c0726401-dac6-4d61-bf56-7a40a04a5141
 		sourceLineageTag: power_consumption_avg
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: power_consumption_avg
 
 		annotation SummarizationSetBy = Automatic
@@ -225,7 +225,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 7a8c1fde-29a0-4f9c-ae47-5749d195b515
 		sourceLineageTag: power_consumption_max
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: power_consumption_max
 
 		annotation SummarizationSetBy = Automatic
@@ -236,7 +236,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 6002550c-93fd-449d-b071-124a985ce15f
 		sourceLineageTag: load_avg
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: load_avg
 
 		annotation SummarizationSetBy = Automatic
@@ -247,7 +247,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 5b8ae133-6f30-4385-9a9f-64a3c5ddac1a
 		sourceLineageTag: load_max
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: load_max
 
 		annotation SummarizationSetBy = Automatic
@@ -259,7 +259,7 @@ table gold_machine_features_daily
 		formatString: 0
 		lineageTag: 4efe6cdb-cc1f-42ae-aa70-0d9dada0f7e8
 		sourceLineageTag: maintenance_count_30d
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: maintenance_count_30d
 
 		annotation SummarizationSetBy = Automatic
@@ -268,7 +268,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 38a7a256-772e-42a0-93ec-f9ac218cea77
 		sourceLineageTag: maintenance_duration_hours_30d
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: maintenance_duration_hours_30d
 
 		annotation SummarizationSetBy = Automatic
@@ -279,7 +279,7 @@ table gold_machine_features_daily
 		dataType: double
 		lineageTag: 413c92be-5c54-4b9b-8abe-13d1c4c2a27a
 		sourceLineageTag: maintenance_cost_30d
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: maintenance_cost_30d
 
 		annotation SummarizationSetBy = Automatic
@@ -291,7 +291,7 @@ table gold_machine_features_daily
 		formatString: 0
 		lineageTag: 65f2124c-629c-44fa-8f67-908542368e9a
 		sourceLineageTag: days_since_last_maintenance
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: days_since_last_maintenance
 
 		annotation SummarizationSetBy = Automatic
@@ -301,10 +301,123 @@ table gold_machine_features_daily
 		formatString: 0
 		lineageTag: ea1f64f4-c3b5-4819-8452-bc6bc27cb1d5
 		sourceLineageTag: failure_within_7d
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: failure_within_7d
 
 		annotation SummarizationSetBy = Automatic
+
+	column has_maintenance_history
+		dataType: int64
+		formatString: 0
+		lineageTag: af13dace-e608-5e23-aa41-a1e3e7b73c2e
+		sourceLineageTag: has_maintenance_history
+		summarizeBy: none
+		sourceColumn: has_maintenance_history
+
+	column temperature_avg_change_1d
+		dataType: double
+		lineageTag: a520e0d5-a4a9-50f1-8a9a-70857f2b6eeb
+		sourceLineageTag: temperature_avg_change_1d
+		summarizeBy: none
+		sourceColumn: temperature_avg_change_1d
+
+	column temperature_avg_rolling_7d
+		dataType: double
+		lineageTag: aa9ffd83-c928-5e7d-a6ba-1a10beaf3d6e
+		sourceLineageTag: temperature_avg_rolling_7d
+		summarizeBy: none
+		sourceColumn: temperature_avg_rolling_7d
+
+	column temperature_avg_dev_from_7d
+		dataType: double
+		lineageTag: 96adbbba-c5b0-5143-92dc-c366072ea472
+		sourceLineageTag: temperature_avg_dev_from_7d
+		summarizeBy: none
+		sourceColumn: temperature_avg_dev_from_7d
+
+	column vibration_avg_change_1d
+		dataType: double
+		lineageTag: 5a474cbd-ba74-5cf0-bcc5-c8ab9ab799e7
+		sourceLineageTag: vibration_avg_change_1d
+		summarizeBy: none
+		sourceColumn: vibration_avg_change_1d
+
+	column vibration_avg_rolling_7d
+		dataType: double
+		lineageTag: 53ae95aa-be19-52e1-983a-f6496d8fafbd
+		sourceLineageTag: vibration_avg_rolling_7d
+		summarizeBy: none
+		sourceColumn: vibration_avg_rolling_7d
+
+	column vibration_avg_dev_from_7d
+		dataType: double
+		lineageTag: 2b7e59ed-6bf0-5a39-84dd-3cc8b2fee643
+		sourceLineageTag: vibration_avg_dev_from_7d
+		summarizeBy: none
+		sourceColumn: vibration_avg_dev_from_7d
+
+	column pressure_avg_change_1d
+		dataType: double
+		lineageTag: dba24690-c77c-57fa-ab5f-0266b7af7c21
+		sourceLineageTag: pressure_avg_change_1d
+		summarizeBy: none
+		sourceColumn: pressure_avg_change_1d
+
+	column pressure_avg_rolling_7d
+		dataType: double
+		lineageTag: 6ba58e22-b6c5-5692-8367-1c2a09533f9c
+		sourceLineageTag: pressure_avg_rolling_7d
+		summarizeBy: none
+		sourceColumn: pressure_avg_rolling_7d
+
+	column pressure_avg_dev_from_7d
+		dataType: double
+		lineageTag: 4ab4a11a-35ce-5a08-b1a4-3eb3fc8c0e37
+		sourceLineageTag: pressure_avg_dev_from_7d
+		summarizeBy: none
+		sourceColumn: pressure_avg_dev_from_7d
+
+	column power_consumption_avg_change_1d
+		dataType: double
+		lineageTag: 50a00aa2-803a-569e-9296-53cc0b8f4651
+		sourceLineageTag: power_consumption_avg_change_1d
+		summarizeBy: none
+		sourceColumn: power_consumption_avg_change_1d
+
+	column power_consumption_avg_rolling_7d
+		dataType: double
+		lineageTag: d939c07d-550d-5f8c-8e47-d27addd61eb1
+		sourceLineageTag: power_consumption_avg_rolling_7d
+		summarizeBy: none
+		sourceColumn: power_consumption_avg_rolling_7d
+
+	column power_consumption_avg_dev_from_7d
+		dataType: double
+		lineageTag: 60728aec-dbdf-5b71-a25a-ad4ddad8e386
+		sourceLineageTag: power_consumption_avg_dev_from_7d
+		summarizeBy: none
+		sourceColumn: power_consumption_avg_dev_from_7d
+
+	column load_avg_change_1d
+		dataType: double
+		lineageTag: cfa73664-5fe0-5e50-85fc-fd9115afa08c
+		sourceLineageTag: load_avg_change_1d
+		summarizeBy: none
+		sourceColumn: load_avg_change_1d
+
+	column load_avg_rolling_7d
+		dataType: double
+		lineageTag: cc64ceb2-7cfd-5c69-83f6-f05877297a7b
+		sourceLineageTag: load_avg_rolling_7d
+		summarizeBy: none
+		sourceColumn: load_avg_rolling_7d
+
+	column load_avg_dev_from_7d
+		dataType: double
+		lineageTag: 50851c0c-9668-5111-985e-ae54a9d50288
+		sourceLineageTag: load_avg_dev_from_7d
+		summarizeBy: none
+		sourceColumn: load_avg_dev_from_7d
 
 	partition gold_machine_features_daily = entity
 		mode: directLake

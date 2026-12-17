@@ -39,8 +39,8 @@ def test_tmdl_validator_clean():
     findings, summary = mod.validate(ROOT / "Predictive Maintenance Analytics.SemanticModel")
     errors = [f.format() for f in findings if f.level == "ERROR"]
     assert not errors, "Błędy TMDL:\n" + "\n".join(errors)
-    assert len(summary.tables) >= 6
-    assert len(summary.relationships) >= 8
+    assert len(summary.tables) == 5
+    assert len(summary.relationships) == 6
 
 
 def test_pbir_and_designer_validator_clean():
@@ -54,8 +54,15 @@ def test_pbir_and_designer_validator_clean():
         model_tables,
         findings,
     )
-    mod.audit_notebook(ROOT / "PredictiveMaintenanceReport_Designer.Notebook", findings)
     errors = [f.format() for f in findings if f.level == "ERROR"]
     assert not errors, "Błędy PBIR/Designer:\n" + "\n".join(errors)
     assert stats["pages"] >= 1
     assert stats["visuals"] >= 1
+
+
+def test_pbip_validator_zero_issues():
+    from pm_analytics.pbip_validator import audit_pbip_directory
+
+    assert not (ROOT / "PredictiveMaintenanceReport_Designer.Notebook").exists()
+    issues = audit_pbip_directory(ROOT)
+    assert issues == [], f"PBIP/TMDL contract errors: {issues}"

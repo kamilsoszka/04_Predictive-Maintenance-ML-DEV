@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "1b189b5d6b67e98846b0",
   "position": {
-    "x": 454.0,
-    "y": 168.0,
+    "x": 530.0,
+    "y": 196.0,
     "z": 4000,
-    "height": 538.0,
-    "width": 810.0,
+    "height": 512.0,
+    "width": 738.0,
     "tabOrder": 8
   },
   "visual": {
@@ -36,22 +36,17 @@
           "projections": [
             {
               "field": {
-                "Aggregation": {
+                "Measure": {
                   "Expression": {
-                    "Column": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "gold_maintenance_risk_current"
-                        }
-                      },
-                      "Property": "machine_id"
+                    "SourceRef": {
+                      "Entity": "gold_maintenance_risk_current"
                     }
                   },
-                  "Function": 5
+                  "Property": "Total Machines Current"
                 }
               },
-              "queryRef": "CountNonNull(gold_maintenance_risk_current.machine_id)",
-              "nativeQueryRef": "machine_id"
+              "queryRef": "gold_maintenance_risk_current.Total Machines Current",
+              "nativeQueryRef": "Total Machines Current"
             }
           ]
         }
@@ -60,18 +55,13 @@
         "sort": [
           {
             "field": {
-              "Aggregation": {
+              "Column": {
                 "Expression": {
-                  "Column": {
-                    "Expression": {
-                      "SourceRef": {
-                        "Entity": "gold_maintenance_risk_current"
-                      }
-                    },
-                    "Property": "machine_id"
+                  "SourceRef": {
+                    "Entity": "gold_maintenance_risk_current"
                   }
                 },
-                "Function": 5
+                "Property": "risk_level"
               }
             },
             "direction": "Ascending"
@@ -114,6 +104,28 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dataPoint": [
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "gold_maintenance_risk_current"
+                        }
+                      },
+                      "Property": "Risk Level Color"
+                    }
+                  }
                 }
               }
             }

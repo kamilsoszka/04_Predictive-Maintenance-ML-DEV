@@ -84,6 +84,13 @@ report_df = (
         .when(F.col("risk_level") == "MEDIUM", "MEDIUM_RISK_REVIEW_WITHIN_7_DAYS")
         .otherwise("CONTINUE_STANDARD_MONITORING"),
     )
+    .withColumn(
+        "risk_level_order",
+        F.when(F.col("risk_level") == "CRITICAL", 1)
+        .when(F.col("risk_level") == "HIGH", 2)
+        .when(F.col("risk_level") == "MEDIUM", 3)
+        .otherwise(4),
+    )
     .select(
         "machine_id",
         "feature_date",
@@ -93,6 +100,7 @@ report_df = (
         "failure_probability",
         "model_alert",
         "risk_level",
+        "risk_level_order",
         "inspection_priority",
         "recommended_action",
         "temperature_avg",

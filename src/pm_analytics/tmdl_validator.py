@@ -14,7 +14,6 @@ MODEL_DIR_CANDIDATE = Path("Predictive Maintenance Analytics.SemanticModel")
 DIRECTLAKE_EXPRESSION_NAME = "DirectLake - lh_predictive_maintenance"
 
 REQUIRED_TABLES = {
-    "gold_failure_predictions",
     "gold_machine_features_daily",
     "gold_maintenance_risk_current",
     "gold_dim_machine",
@@ -26,11 +25,9 @@ REQUIRED_RELATIONSHIPS = {
     ("gold_maintenance_risk_current.machine_id", "gold_dim_machine.machine_id"),
     ("gold_failure_predictions_history.machine_id", "gold_dim_machine.machine_id"),
     ("gold_machine_features_daily.machine_id", "gold_dim_machine.machine_id"),
-    ("gold_failure_predictions.machine_id", "gold_dim_machine.machine_id"),
     ("gold_maintenance_risk_current.feature_date", "gold_dim_date.date_key"),
     ("gold_failure_predictions_history.feature_date", "gold_dim_date.date_key"),
     ("gold_machine_features_daily.feature_date", "gold_dim_date.date_key"),
-    ("gold_failure_predictions.feature_date", "gold_dim_date.date_key"),
 }
 
 
