@@ -23,7 +23,7 @@
 # MARKDOWN ********************
 
 # # 05_reporting_layer
-# # Builds the current champion reporting snapshot and Gold dimension tables while keeping risk tiers separate from binary alerts.  # noqa: E501
+# Builds the current champion reporting snapshot and Gold dimension tables while keeping risk tiers separate from binary alerts.  # noqa: E501
 
 # CELL ********************
 
