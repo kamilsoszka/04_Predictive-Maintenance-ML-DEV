@@ -61,7 +61,7 @@ table gold_maintenance_risk_current
 		formatString: #,0.00
 		lineageTag: 9190daef-3aca-48da-a9ab-289a0d119efa
 
-	measure 'Machine Risk Rank' = IF(ISINSCOPE(gold_dim_machine[machine_id]) && NOT ISBLANK(MAX(gold_maintenance_risk_current[failure_probability])), RANKX(ALLSELECTED(gold_dim_machine[machine_id]), CALCULATE(MAX(gold_maintenance_risk_current[failure_probability])), , DESC, DENSE))
+	measure 'Machine Risk Rank' = IF(ISINSCOPE(gold_dim_machine[machine_id]) && HASONEVALUE(gold_dim_machine[machine_id]), VAR CurrentProb = CALCULATE(MAX(gold_maintenance_risk_current[failure_probability]), REMOVEFILTERS(gold_maintenance_risk_current[risk_level])) RETURN IF(NOT ISBLANK(CurrentProb), RANKX(ALLSELECTED(gold_dim_machine[machine_id]), CALCULATE(MAX(gold_maintenance_risk_current[failure_probability]), REMOVEFILTERS(gold_maintenance_risk_current[risk_level])), CurrentProb, DESC, DENSE)))
 		formatString: 0
 		lineageTag: 6dd14c30-5471-4f66-bbfb-1607fb5974ea
 
@@ -69,10 +69,10 @@ table gold_maintenance_risk_current
 		formatString: 0.0%
 		lineageTag: 79502f55-3606-5dbd-8ea1-007a5c23b327
 
-	measure 'Snapshot Context Banner' = "Snapshot: " & FORMAT(MAX(gold_maintenance_risk_current[feature_date]), "yyyy-MM-dd") & "  |  Champion Model: v" & MAX(gold_maintenance_risk_current[model_version]) & "  |  Alert Threshold: " & FORMAT(MAX(gold_maintenance_risk_current[decision_threshold]), "0.0%")
+	measure 'Snapshot Context Banner' = "Snapshot: " & FORMAT(MAX(gold_maintenance_risk_current[feature_date]), "yyyy-MM-dd") & "  |  Champion v" & MAX(gold_maintenance_risk_current[model_version]) & "  |  Threshold: " & FORMAT(MAX(gold_maintenance_risk_current[decision_threshold]), "0.0%")
 		lineageTag: 23cad8c5-e08a-5ab4-bb72-9ec7af1f6a53
 
-	measure 'Risk Level Color' = SWITCH(SELECTEDVALUE(gold_maintenance_risk_current[risk_level]), "CRITICAL", "#B42318", "HIGH", "#E66C37", "MEDIUM", "#D9B300", "LOW", "#107C10", "#605E5C")
+	measure 'Risk Level Color' = SWITCH(SELECTEDVALUE(gold_maintenance_risk_current[risk_level]), "CRITICAL", "#C62828", "HIGH", "#EF6C00", "MEDIUM", "#F9A825", "LOW", "#2E7D32", "#64748B")
 		lineageTag: b218e9b4-db8d-569b-9767-67644def8675
 
 	column machine_id

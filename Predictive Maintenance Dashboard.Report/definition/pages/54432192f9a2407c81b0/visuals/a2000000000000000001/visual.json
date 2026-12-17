@@ -3,10 +3,10 @@
   "name": "a2000000000000000001",
   "position": {
     "x": 12.0,
-    "y": 8.0,
+    "y": 10.0,
     "z": 9000,
-    "width": 472.0,
-    "height": 52.0,
+    "width": 426.0,
+    "height": 44.0,
     "tabOrder": 90
   },
   "visual": {
@@ -19,12 +19,12 @@
               {
                 "textRuns": [
                   {
-                    "value": "Predictive Maintenance — 28-Day Backtest & Alerts",
+                    "value": "Predictive Maintenance — 28-Day Backtest",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "17pt",
+                      "fontSize": "14pt",
                       "fontWeight": "bold",
-                      "color": "#1F2937"
+                      "color": "#0F172A"
                     }
                   }
                 ]

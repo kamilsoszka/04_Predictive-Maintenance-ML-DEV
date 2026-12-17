@@ -334,7 +334,8 @@ def main(argv: list[str] | None = None) -> int:
     findings: list[Finding] = []
     model_tables = load_model_tables(args.model_schema, findings)
     stats = audit_report(args.report_dir, model_tables, findings)
-    audit_notebook(args.notebook_dir, findings)
+    if args.notebook_dir.exists():
+        audit_notebook(args.notebook_dir, findings)
 
     errors = [f for f in findings if f.level == "ERROR"]
     warnings = [f for f in findings if f.level == "WARNING"]

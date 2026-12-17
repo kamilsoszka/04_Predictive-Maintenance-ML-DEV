@@ -3,10 +3,10 @@
   "name": "726adb664fb34a81ba71",
   "position": {
     "x": 12.0,
-    "y": 196.0,
+    "y": 212.0,
     "z": 4000,
-    "height": 512.0,
-    "width": 620.0,
+    "height": 496.0,
+    "width": 618.0,
     "tabOrder": 7
   },
   "visual": {
@@ -179,7 +179,25 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }
@@ -201,7 +219,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D9D9E3'"
+                      "Value": "'#E2E8F0'"
                     }
                   }
                 }
@@ -210,7 +228,7 @@
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "8D"
                 }
               }
             },

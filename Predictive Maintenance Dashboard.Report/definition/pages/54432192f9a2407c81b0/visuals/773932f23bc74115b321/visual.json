@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "773932f23bc74115b321",
   "position": {
-    "x": 644.0,
-    "y": 196.0,
+    "x": 642.0,
+    "y": 212.0,
     "z": 8000,
-    "height": 512.0,
-    "width": 624.0,
+    "height": 496.0,
+    "width": 626.0,
     "tabOrder": 8
   },
   "visual": {
@@ -74,7 +74,7 @@
               },
               "queryRef": "gold_failure_predictions_history.History Avg Failure Probability 28d",
               "nativeQueryRef": "Avg Prob 28d",
-              "displayName": "Avg Prob 28d",
+              "displayName": "Avg Prob",
               "format": "0.0 %;-0.0 %;0.0 %"
             },
             {
@@ -171,7 +171,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "88D"
+                  "Value": "96D"
                 }
               }
             }
@@ -199,7 +199,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "92D"
+                  "Value": "96D"
                 }
               }
             }
@@ -213,7 +213,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "94D"
+                  "Value": "92D"
                 }
               }
             }
@@ -227,7 +227,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "118D"
+                  "Value": "114D"
                 }
               }
             }
@@ -259,7 +259,25 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }
@@ -329,7 +347,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D9D9E3'"
+                      "Value": "'#E2E8F0'"
                     }
                   }
                 }
@@ -338,7 +356,7 @@
             "radius": {
               "expr": {
                 "Literal": {
-                  "Value": "6D"
+                  "Value": "8D"
                 }
               }
             },
